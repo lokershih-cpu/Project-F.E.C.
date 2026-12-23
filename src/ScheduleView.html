@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFlow - 奶蛙・奶蛋・奶雞 個人課表與打工排程管理</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #0ea5e9;
+      --bg-grad: linear-gradient(135deg, #fef9c3 0%, #f8fafc 45%, #e0f2fe 100%);
+      --card-bg: rgba(255, 255, 255, 0.93);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.07), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+      margin: 0;
+      background: var(--bg-grad);
+      min-height: 100vh;
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      color: #fff;
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand-pill { background: rgba(250, 204, 21, 0.22); color: #fde047; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+    .nav a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; transform: translateY(-1px); }
+    .nav a.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
+
+    .auth-bar {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 28px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .owner-tag {
+      background: #fef08a;
+      color: #854d0e;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .container { max-width: 1080px; margin: 24px auto; padding: 0 18px 40px; }
+    .mascot-strip {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #fde047;
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .mascot-group { display: flex; align-items: center; gap: 10px; }
+    .mascot-note { font-size: 13.5px; color: #334155; font-weight: 600; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .stat-box {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.8);
+      transition: transform 0.2s ease;
+    }
+    .stat-box:hover { transform: translateY(-2px); }
+    .stat-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; background: linear-gradient(90deg, #1d4ed8, #0284c7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      padding: 22px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.85);
+    }
+    .card-title { margin: 0 0 14px; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+
+    input, select {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    button {
+      padding: 9px 15px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(37, 99, 235, 0.35); }
+    button.warn-btn { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 3px 10px rgba(217, 119, 6, 0.25); }
+    button.edit-btn { background: linear-gradient(135deg, #0d9488, #14b8a6); padding: 6px 11px; font-size: 13px; box-shadow: none; }
+    button.del-btn { background: linear-gradient(135deg, #dc2626, #ef4444); padding: 6px 11px; font-size: 13px; box-shadow: none; }
+    button.cancel-btn { background: #64748b; box-shadow: none; }
+
+    .banner-warn, .banner-ok, .banner-err {
+      padding: 11px 15px;
+      border-radius: 10px;
+      margin-top: 10px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .banner-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .banner-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .banner-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; white-space: nowrap; }
+    tbody tr:hover { background: #f8fafc; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e2e8f0; color: #334155; }
+    .badge-work { background: #fef08a; color: #854d0e; }
+    .empty-td { text-align: center; color: var(--muted); padding: 24px 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="hdrMascots"></span>
+      <span>CampusFlow</span>
+      <span class="brand-pill">奶蛙・奶蛋・奶雞 排程總覽</span>
+    </div>
+    <nav class="nav">
+      <a href="<?= baseUrl ?>?page=schedule" target="_top" class="active">排程與打工總覽</a>
+      <a href="<?= baseUrl ?>?page=worklog" target="_top">打工工時明細</a>
+      <a href="<?= baseUrl ?>?page=game" target="_top">奶蛙・奶蛋・奶雞小遊戲</a>
+    </nav>
+  </header>
+
+  <div class="auth-bar">
+    <span>目前管理表：</span>
+    <span id="ownerBadge" class="owner-tag">尚未登入</span>
+    <input id="ownerInput" placeholder="個人代號或學號" style="width:150px;padding:7px 10px;font-size:13px;">
+    <input id="pwdInput" type="password" placeholder="管理表密碼（至少4碼）" style="width:170px;padding:7px 10px;font-size:13px;">
+    <button onclick="loginOwner()" style="padding:7px 14px;font-size:13px;">解鎖 / 建立管理表</button>
+    <button class="cancel-btn" onclick="logoutOwner()" style="padding:7px 12px;font-size:13px;">登出</button>
+  </div>
+
+  <div class="container">
+    <div class="mascot-strip">
+      <div class="mascot-group" id="stripMascots"></div>
+      <div class="mascot-note" id="mascotTip">奶蛙、奶蛋、奶雞幫你顧好課表與打工時段，避免衝堂！</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-label">⏱️ 奶蛋の每週打工總時數</div>
+        <div class="stat-val" id="statHours">0 小時</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">💰 奶雞の每週預估薪資</div>
+        <div class="stat-val" id="statPay">$0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">📋 奶蛙の排程項目數</div>
+        <div class="stat-val" id="statCount">0 筆</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 id="formTitle" class="card-title">✨ 新增個人行程 / 打工班表</h3>
+      <input type="hidden" id="editId" value="">
+      <div class="row">
+        <input id="title" placeholder="名稱（如：微積分 / 咖啡廳打工）" style="min-width:200px;flex:1;">
+        <select id="category">
+          <option value="課表">課表</option>
+          <option value="打工">打工</option>
+          <option value="活動">活動</option>
+        </select>
+        <select id="dayOfWeek">
+          <option value="1">週一</option>
+          <option value="2">週二</option>
+          <option value="3">週三</option>
+          <option value="4">週四</option>
+          <option value="5">週五</option>
+          <option value="6">週六</option>
+          <option value="7">週日</option>
+        </select>
+        <input id="startTime" type="time" value="18:00">
+        <input id="endTime" type="time" value="21:00">
+        <input id="hourlyRate" type="number" placeholder="時薪（打工填）" style="width:135px;">
+        <input id="location" placeholder="地點/教室" style="width:145px;">
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button id="saveBtn" onclick="saveItem(false)">儲存並檢查衝堂</button>
+        <button id="cancelEditBtn" class="cancel-btn" style="display:none;" onclick="resetForm()">取消編輯</button>
+      </div>
+      <div id="msgBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 class="card-title" style="margin:0;">🗂️ 我的行程與班表清單</h3>
+        <div class="row" style="margin-bottom:0;">
+          <input id="keyword" placeholder="搜尋名稱或地點" oninput="loadData()" style="width:155px;">
+          <select id="filterCategory" onchange="loadData()">
+            <option value="ALL">全部類別</option>
+            <option value="課表">課表</option>
+            <option value="打工">打工</option>
+            <option value="活動">活動</option>
+          </select>
+          <select id="filterDay" onchange="loadData()">
+            <option value="ALL">全部星期</option>
+            <option value="1">週一</option>
+            <option value="2">週二</option>
+            <option value="3">週三</option>
+            <option value="4">週四</option>
+            <option value="5">週五</option>
+            <option value="6">週六</option>
+            <option value="7">週日</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>星期</th>
+              <th>時段</th>
+              <th>名稱</th>
+              <th>類別</th>
+              <th>時數 / 預估薪資</th>
+              <th>地點</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="listBody">
+            <tr><td colspan="7" class="empty-td">奶蛙・奶蛋・奶雞等待解鎖：請先輸入個人代號與密碼</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAY_TEXT = { '1': '週一', '2': '週二', '3': '週三', '4': '週四', '5': '週五', '6': '週六', '7': '週日' };
+    const AUTH_STORAGE_KEY = 'campusflow_auth_session';
+    let currentItems = [];
+
+    function creatureSvg(key, size) {
+      if (key === 'chicken') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="8" r="6" fill="#ef4444"/><circle cx="25" cy="11" r="4.5" fill="#ef4444"/><circle cx="39" cy="11" r="4.5" fill="#ef4444"/><polygon points="16,42 4,34 10,28 4,22 18,24" fill="#facc15"/><ellipse cx="34" cy="36" rx="18" ry="20" fill="#facc15"/><circle cx="27" cy="28" r="5" fill="#86efac"/><circle cx="27" cy="28" r="2.3" fill="#0f172a"/><circle cx="41" cy="28" r="5" fill="#86efac"/><circle cx="41" cy="28" r="2.3" fill="#0f172a"/><path d="M29 36 Q34 40 39 36" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+      }
+      if (key === 'egg') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="34" rx="19" ry="24" fill="#facc15"/><circle cx="24" cy="27" r="5.2" fill="#86efac"/><circle cx="24" cy="27" r="2.4" fill="#0f172a"/><circle cx="40" cy="27" r="5.2" fill="#86efac"/><circle cx="40" cy="27" r="2.4" fill="#0f172a"/><path d="M27 36 Q32 40 37 36" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="20" ry="21" fill="#facc15"/><path d="M15 32 L26 40 M49 32 L38 40" stroke="#ca8a04" stroke-width="4" stroke-linecap="round"/><text x="32" y="45" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="bold">♥</text><circle cx="24" cy="25" r="5.2" fill="#86efac"/><circle cx="24" cy="25" r="2.4" fill="#0f172a"/><circle cx="40" cy="25" r="5.2" fill="#86efac"/><circle cx="40" cy="25" r="2.4" fill="#0f172a"/><path d="M27 33 Q32 37 37 33" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+    }
+
+    document.getElementById('hdrMascots').innerHTML =
+      creatureSvg('frog', 26) + creatureSvg('egg', 26) + creatureSvg('chicken', 26);
+    document.getElementById('stripMascots').innerHTML =
+      `${creatureSvg('frog', 34)}<span style="font-size:12.5px;font-weight:700;">奶蛙</span>` +
+      `${creatureSvg('egg', 34)}<span style="font-size:12.5px;font-weight:700;">奶蛋</span>` +
+      `${creatureSvg('chicken', 34)}<span style="font-size:12.5px;font-weight:700;">奶雞</span>`;
+
+    function getAuth() {
+      try { return JSON.parse(sessionStorage.getItem(AUTH_STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setAuth(ownerId, password) {
+      sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ownerId: String(ownerId || '').trim(), password: String(password || '') }));
+    }
+    function logoutOwner() {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      document.getElementById('pwdInput').value = '';
+      document.getElementById('ownerBadge').textContent = '尚未登入';
+      document.getElementById('listBody').innerHTML = '<tr><td colspan="7" class="empty-td">已登出，奶蛙・奶蛋・奶雞等著你重新登入</td></tr>';
+      showBanner('ok', '已清除目前工作階段的密碼憑證');
+    }
+    function loginOwner() {
+      const ownerId = document.getElementById('ownerInput').value.trim();
+      const password = document.getElementById('pwdInput').value;
+      if (!ownerId || password.length < 4) {
+        showBanner('err', '請輸入個人代號與至少 4 位數密碼');
+        return;
+      }
+      setAuth(ownerId, password);
+      resetForm();
+      loadData(true);
+    }
+    function showBanner(type, htmlContent) {
+      const cls = type === 'warn' ? 'banner-warn' : (type === 'err' ? 'banner-err' : 'banner-ok');
+      document.getElementById('msgBox').innerHTML = `<div class="${cls}">${htmlContent}</div>`;
+    }
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('formTitle').innerHTML = '✨ 新增個人行程 / 打工班表';
+      document.getElementById('saveBtn').textContent = '儲存並檢查衝堂';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('title').value = '';
+      document.getElementById('hourlyRate').value = '';
+      document.getElementById('location').value = '';
+    }
+    function startEdit(id) {
+      const item = currentItems.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('formTitle').innerHTML = `✏️ 編輯行程（${escapeHtml_(item.id)}）`;
+      document.getElementById('saveBtn').textContent = '更新資料';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      document.getElementById('title').value = item.title;
+      document.getElementById('category').value = item.category;
+      document.getElementById('dayOfWeek').value = item.dayOfWeek;
+      document.getElementById('startTime').value = item.startTime;
+      document.getElementById('endTime').value = item.endTime;
+      document.getElementById('hourlyRate').value = item.hourlyRate || '';
+      document.getElementById('location').value = item.location || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function saveItem(forceSave) {
+      const auth = getAuth();
+      if (!auth.ownerId || !auth.password) {
+        showBanner('err', '請先在上方輸入個人代號與密碼並解鎖');
+        return;
+      }
+      const editId = document.getElementById('editId').value.trim();
+      const payload = {
+        id: editId,
+        title: document.getElementById('title').value.trim(),
+        category: document.getElementById('category').value,
+        dayOfWeek: document.getElementById('dayOfWeek').value,
+        startTime: document.getElementById('startTime').value,
+        endTime: document.getElementById('endTime').value,
+        hourlyRate: Number(document.getElementById('hourlyRate').value || 0),
+        location: document.getElementById('location').value.trim(),
+        forceSave: Boolean(forceSave)
+      };
+      if (!payload.title) {
+        showBanner('err', '請先輸入名稱');
+        return;
+      }
+      const fnName = editId ? 'updateSchedule' : 'createSchedule';
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res.ok) {
+            if (res.isConflict) {
+              showBanner('warn', `奶蛙提醒：${res.message}。<button class="warn-btn" onclick="saveItem(true)">仍要強制儲存</button>`);
+            } else {
+              showBanner('err', res.message || '儲存失敗');
+            }
+            return;
+          }
+          showBanner('ok', `奶蛋・奶雞比讚：${res.message || '操作成功'}`);
+          resetForm();
+          loadData(false);
+        })
+        .withFailureHandler(err => showBanner('err', err.message || '系統呼叫失敗'))[fnName](payload, auth.ownerId, auth.password);
+    }
+    function removeItem(id, title) {
+      const auth = getAuth();
+      if (!auth.ownerId || !auth.password) {
+        showBanner('err', '請先輸入個人代號與密碼');
+        return;
+      }
+      if (!confirm(`確定要刪除「${title}」嗎？`)) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res.ok) return showBanner('err', res.message || '刪除失敗');
+          showBanner('ok', res.message || '已刪除');
+          loadData(false);
+        })
+        .withFailureHandler(err => showBanner('err', err.message || '刪除發生錯誤'))
+        .deleteSchedule(id, auth.ownerId, auth.password);
+    }
+    function loadData(showAuthMsg) {
+      const auth = getAuth();
+      if (!auth.ownerId || !auth.password) {
+        document.getElementById('ownerBadge').textContent = '尚未登入';
+        return;
+      }
+      const cat = document.getElementById('filterCategory').value;
+      const day = document.getElementById('filterDay').value;
+      const kw = document.getElementById('keyword').value.trim();
+
+      google.script.run
+        .withSuccessHandler(data => {
+          if (!data || !data.ok) {
+            document.getElementById('ownerBadge').textContent = '驗證失敗';
+            document.getElementById('listBody').innerHTML = '<tr><td colspan="7" class="empty-td">密碼錯誤或尚未建立</td></tr>';
+            showBanner('err', (data && data.message) || '身分驗證失敗');
+            return;
+          }
+          document.getElementById('ownerBadge').textContent = data.ownerId;
+          if (showAuthMsg) showBanner('ok', `奶蛙・奶蛋・奶雞已載入「${data.ownerId}」的個人管理表`);
+
+          const sum = data.summary || { totalWorkHours: 0, totalEstPay: 0, totalCount: 0 };
+          document.getElementById('statHours').textContent = `${sum.totalWorkHours} 小時`;
+          document.getElementById('statPay').textContent = `$${Number(sum.totalEstPay).toLocaleString()}`;
+          document.getElementById('statCount').textContent = `${sum.totalCount} 筆`;
+
+          currentItems = data.items || [];
+          const tbody = document.getElementById('listBody');
+          tbody.innerHTML = '';
+          if (currentItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-td">奶蛙・奶蛋・奶雞找不到符合條件的行程，快新增一筆吧！</td></tr>';
+            return;
+          }
+          currentItems.forEach(item => {
+            const tr = document.createElement('tr');
+            const badgeClass = item.category === '打工' ? 'badge badge-work' : 'badge';
+            const payInfo = item.category === '打工'
+              ? `${item.hours} hr / $${Number(item.estPay).toLocaleString()}`
+              : `${item.hours} hr`;
+            tr.innerHTML = `
+              <td>${DAY_TEXT[item.dayOfWeek] || item.dayOfWeek}</td>
+              <td>${item.startTime} - ${item.endTime}</td>
+              <td><strong>${escapeHtml_(item.title)}</strong></td>
+              <td><span class="${badgeClass}">${escapeHtml_(item.category)}</span></td>
+              <td>${payInfo}</td>
+              <td>${escapeHtml_(item.location || '-')}</td>
+              <td>
+                <button class="edit-btn" onclick="startEdit('${item.id}')">修改</button>
+                <button class="del-btn" onclick="removeItem('${item.id}', '${escapeJs_(item.title)}')">刪除</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        })
+        .withFailureHandler(err => showBanner('err', err.message || '讀取資料失敗'))
+        .getScheduleData(cat, day, kw, auth.ownerId, auth.password);
+    }
+    function escapeHtml_(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeJs_(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    const initAuth = getAuth();
+    if (initAuth.ownerId) {
+      document.getElementById('ownerInput').value = initAuth.ownerId;
+      document.getElementById('pwdInput').value = initAuth.password || '';
+      loadData(false);
+    }
+  </script>
+</body>
+</html>
