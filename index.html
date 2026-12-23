@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CampusFlow 小遊戲中心</title>
+  <title>CampusFlow 全功能中心</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
-      --card-light: #334155;
+      --card-2: #0b1220;
+      --line: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #38bdf8;
@@ -23,501 +24,632 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px 16px 40px;
+      padding: 18px 14px 48px;
     }
-    .container {
-      width: 100%;
-      max-width: 560px;
-    }
+    .app { max-width: 920px; margin: 0 auto; }
     header {
-      text-align: center;
-      margin-bottom: 18px;
-    }
-    header h1 {
-      margin: 0 0 6px;
-      font-size: 1.65rem;
-      letter-spacing: 0.5px;
-    }
-    header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .tab-btn {
-      padding: 10px 8px;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      background: var(--card);
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #0f172a;
-      border-color: var(--primary);
-    }
-    .panel {
-      background: var(--card);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-      display: none;
-    }
-    .panel.active { display: block; }
-    .stats {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0f172a;
-      padding: 10px 14px;
-      border-radius: 12px;
-      margin-bottom: 16px;
-      font-size: 0.92rem;
-    }
-    .stats strong { color: var(--accent); font-size: 1.05rem; }
-    .btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--primary);
-      color: #0f172a;
-      transition: transform 0.08s ease, opacity 0.15s ease;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .hint {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-      margin-top: 10px;
-      min-height: 1.2em;
-    }
-
-    /* 配對翻牌 */
-    .memory-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
       margin-bottom: 14px;
     }
-    .card-tile {
-      aspect-ratio: 1;
-      border-radius: 12px;
-      border: none;
-      background: var(--card-light);
-      color: transparent;
-      font-size: 2rem;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: transform 0.15s ease, background 0.15s ease;
-      user-select: none;
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .auth-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--card); padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--line); margin-bottom: 14px; font-size: 0.88rem;
     }
-    .card-tile.flipped, .card-tile.matched {
-      background: #f8fafc;
-      color: #0f172a;
-      transform: scale(1.03);
+    .auth-bar input {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 6px 10px; width: 135px;
     }
-    .card-tile.matched {
-      background: #bbf7d0;
-      cursor: default;
+    .nav {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin-bottom: 14px;
     }
+    .nav-btn {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card); color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--primary); color: #0f172a; border-color: var(--primary); }
+    .view { display: none; }
+    .view.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+    }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .subtab {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--card-2); color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .subtab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--card-2); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;
+      font-size: 0.9rem; text-align: center;
+    }
+    .stats strong { color: var(--accent); }
+    .btn {
+      padding: 10px 14px; border-radius: 10px; border: none; font-weight: 700;
+      cursor: pointer; background: var(--primary); color: #0f172a;
+    }
+    .btn.secondary { background: var(--line); color: var(--text); }
+    .btn.warn { background: var(--accent); color: #0f172a; }
+    .btn.danger { background: var(--danger); color: #0f172a; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hint { color: var(--muted); font-size: 0.86rem; margin-top: 8px; min-height: 1.2em; }
 
-    /* 反應力點擊 */
-    .reaction-box {
-      height: 210px;
-      border-radius: 14px;
-      background: var(--card-light);
-      display: grid;
-      place-items: center;
-      text-align: center;
-      font-size: 1.25rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-bottom: 12px;
-      user-select: none;
-      padding: 16px;
-      transition: background 0.12s ease;
+    /* 翻牌 */
+    .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .card-tile {
+      aspect-ratio: 1; border-radius: 12px; border: none; background: var(--line);
+      color: transparent; font-size: 1.9rem; cursor: pointer; display: grid; place-items: center;
     }
-    .reaction-box.waiting { background: #b91c1c; color: #fff; }
-    .reaction-box.ready { background: #16a34a; color: #fff; }
+    .card-tile.flipped, .card-tile.matched { background: #f8fafc; color: #0f172a; }
+    .card-tile.matched { background: #bbf7d0; }
+
+    /* 反應力 */
+    .reaction-box {
+      height: 210px; border-radius: 14px; background: var(--line);
+      display: grid; place-items: center; text-align: center; font-size: 1.25rem;
+      font-weight: 700; cursor: pointer; margin-bottom: 12px; padding: 16px;
+    }
+    .reaction-box.waiting { background: #b91c1c; }
+    .reaction-box.ready { background: #16a34a; }
 
     /* 67 大挑戰 */
     .challenge-stage {
-      height: 210px;
-      border-radius: 14px;
-      background: #0f172a;
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 12px;
-      border: 1px solid #334155;
+      height: 210px; border-radius: 14px; background: var(--card-2);
+      border: 1px solid var(--line); position: relative; overflow: hidden; margin-bottom: 12px;
     }
     .target-67 {
-      position: absolute;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      border: none;
-      background: linear-gradient(135deg, #facc15, #f97316);
-      color: #0f172a;
-      font-size: 1.5rem;
-      font-weight: 900;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 6px 18px rgba(250, 204, 21, 0.35);
-      user-select: none;
+      position: absolute; width: 66px; height: 66px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a;
+      font-size: 1.45rem; font-weight: 900; cursor: pointer;
     }
-    .target-67:active { transform: scale(0.92); }
-    .stage-overlay {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      color: var(--muted);
-      font-size: 1rem;
-      text-align: center;
-      padding: 12px;
+    .overlay {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      color: var(--muted); text-align: center; padding: 12px;
     }
+
+    /* 奶蛙保衛戰 */
+    .frog-lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .lane {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 12px;
+      height: 190px; position: relative; display: flex; flex-direction: column;
+      justify-content: space-between; align-items: center; padding: 10px;
+    }
+    .enemy {
+      width: 58px; height: 58px; border-radius: 50%; border: none;
+      background: #ef4444; color: #fff; font-weight: 800; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .frog-base { font-size: 1.5rem; }
+
+    /* 課表與打工 */
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-bottom: 10px;
+    }
+    .form-grid input, .form-grid select {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    .conflict-box {
+      background: #451a03; border: 1px solid #f59e0b; color: #fef3c7;
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; display: none;
+    }
+    .uml-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+    .uml-item { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .uml-item h4 { margin: 0 0 6px; color: var(--primary); }
+    .uml-item p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="app">
     <header>
-      <h1>CampusFlow 小遊戲中心</h1>
-      <p>免後端、免跳轉，打開直接玩（最高分自動儲存在本機瀏覽器）</p>
+      <div>
+        <h1>CampusFlow 全功能中心</h1>
+        <p>小遊戲直玩、課表與薪資、衝堂偵測、分模式 Top 10 排行榜、UML 總覽</p>
+      </div>
+      <a class="btn secondary" style="text-decoration:none"
+         href="https://script.google.com/macros/s/AKfycby6NHw8YRRqhWBTnflFAudiwA4Bvs8EunJOIv2k4u47pSxoSJoX1f4HsfFQL2xKCO35YQ/exec"
+         target="_blank" rel="noopener noreferrer">開啟 GAS 雲端版</a>
     </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="memory">配對翻牌</button>
-      <button class="tab-btn" data-tab="reaction">反應力點擊</button>
-      <button class="tab-btn" data-tab="c67">67 大挑戰</button>
+    <div class="auth-bar">
+      <label>學號/代號 <input id="owner-id" value="s112001" /></label>
+      <label>密碼 <input id="owner-pwd" type="password" placeholder="4碼以上" /></label>
+      <button class="btn secondary" id="btn-unlock">解鎖／建立</button>
+      <button class="btn secondary" id="btn-sync">同步排行榜</button>
+      <span id="auth-status" class="hint" style="margin:0">本機模式已就緒</span>
     </div>
 
-    <!-- 遊戲 1：配對翻牌 -->
-    <section id="panel-memory" class="panel active">
-      <div class="stats">
-        <span>時間：<strong id="mem-time">0.0s</strong></span>
-        <span>步數：<strong id="mem-moves">0</strong></span>
-        <span>最佳：<strong id="mem-best">--</strong></span>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="games">小遊戲</button>
+      <button class="nav-btn" data-view="schedule">課表與薪資</button>
+      <button class="nav-btn" data-view="leaderboard">排行榜 Top 10</button>
+      <button class="nav-btn" data-view="uml">UML 總覽</button>
+    </nav>
+
+    <!-- 1. 小遊戲 -->
+    <section id="view-games" class="view active">
+      <div class="card">
+        <div class="subtabs">
+          <button class="subtab active" data-game="memory">配對翻牌</button>
+          <button class="subtab" data-game="reaction">反應力點擊</button>
+          <button class="subtab" data-game="c67">67 大挑戰</button>
+          <button class="subtab" data-game="frog">奶蛙保衛戰</button>
+        </div>
+
+        <div id="game-memory" class="game-panel">
+          <div class="stats">
+            <span>時間：<strong id="mem-time">0.0s</strong></span>
+            <span>步數：<strong id="mem-moves">0</strong></span>
+            <span>最佳：<strong id="mem-best">--</strong></span>
+          </div>
+          <div class="memory-grid" id="mem-grid"></div>
+          <button class="btn" id="mem-start" style="width:100%">重新開始</button>
+          <div class="hint" id="mem-msg">翻開兩張相同圖案，依耗時與步數折算分數。</div>
+        </div>
+
+        <div id="game-reaction" class="game-panel" style="display:none">
+          <div class="stats">
+            <span>本次：<strong id="rea-last">--</strong></span>
+            <span>最佳：<strong id="rea-best">--</strong></span>
+            <span>規則：<strong>一失誤即結束</strong></span>
+          </div>
+          <div class="reaction-box" id="rea-box">點擊下方按鈕開始</div>
+          <button class="btn" id="rea-start" style="width:100%">開始測試</button>
+          <div class="hint" id="rea-msg">變綠再點，提早點會失敗。</div>
+        </div>
+
+        <div id="game-c67" class="game-panel" style="display:none">
+          <div class="stats">
+            <span>倒數：<strong id="c67-time">15.0s</strong></span>
+            <span>分數：<strong id="c67-score">0</strong></span>
+            <span>最高：<strong id="c67-best">--</strong></span>
+          </div>
+          <div class="challenge-stage" id="c67-stage">
+            <div class="overlay" id="c67-overlay">點擊「開始挑戰」，間隔越短加分越高！</div>
+          </div>
+          <button class="btn" id="c67-start" style="width:100%">開始挑戰</button>
+          <div class="hint" id="c67-msg">限時 15 秒連擊 67。</div>
+        </div>
+
+        <div id="game-frog" class="game-panel" style="display:none">
+          <div class="stats">
+            <span>倒數：<strong id="frog-time">20.0s</strong></span>
+            <span>分數：<strong id="frog-score">0</strong></span>
+            <span>最高：<strong id="frog-best">--</strong></span>
+          </div>
+          <div class="frog-lanes" id="frog-lanes">
+            <div class="lane" data-lane="0"><div class="slot"></div><div class="frog-base">🐸 道 1</div></div>
+            <div class="lane" data-lane="1"><div class="slot"></div><div class="frog-base">🐸 道 2</div></div>
+            <div class="lane" data-lane="2"><div class="slot"></div><div class="frog-base">🐸 道 3</div></div>
+          </div>
+          <button class="btn" id="frog-start" style="width:100%">開始守衛</button>
+          <div class="hint" id="frog-msg">在敵人撞到奶蛙前點掉它，漏接一隻即結束！</div>
+        </div>
       </div>
-      <div class="memory-grid" id="mem-grid"></div>
-      <button class="btn" id="mem-start">重新開始</button>
-      <div class="hint" id="mem-msg">翻開兩張相同的圖案即可配對成功！</div>
     </section>
 
-    <!-- 遊戲 2：反應力點擊 -->
-    <section id="panel-reaction" class="panel">
-      <div class="stats">
-        <span>本次：<strong id="rea-last">--</strong></span>
-        <span>最佳：<strong id="rea-best">--</strong></span>
+    <!-- 2. 課表與打工薪資 -->
+    <section id="view-schedule" class="view">
+      <div class="card">
+        <div class="stats">
+          <span>每週工時：<strong id="sum-hours">0 hr</strong></span>
+          <span>預估薪資：<strong id="sum-pay">$0</strong></span>
+          <span>筆數：<strong id="sum-count">0</strong></span>
+        </div>
+        <div id="conflict-box" class="conflict-box">
+          偵測到同日時段重疊！
+          <button class="btn warn" id="btn-force-save" style="margin-left:8px">仍要強制儲存</button>
+        </div>
+        <div class="form-grid">
+          <input id="sch-title" placeholder="名稱（例：校內圖書館工讀）" />
+          <select id="sch-cat">
+            <option value="打工">打工</option>
+            <option value="課程">課程</option>
+          </select>
+          <select id="sch-day">
+            <option value="1">週一</option>
+            <option value="2" selected>週二</option>
+            <option value="3">週三</option>
+            <option value="4">週四</option>
+            <option value="5">週五</option>
+          </select>
+          <input id="sch-start" type="time" value="17:00" />
+          <input id="sch-end" type="time" value="20:00" />
+          <input id="sch-rate" type="number" value="190" placeholder="時薪" />
+          <input id="sch-loc" value="總圖二樓" placeholder="地點" />
+          <button class="btn" id="btn-add-sch">新增行程</button>
+        </div>
+        <div class="subtabs" style="margin-top:10px">
+          <button class="subtab active" data-filter="ALL">全部</button>
+          <button class="subtab" data-filter="打工">只看打工</button>
+          <button class="subtab" data-filter="課程">只看課程</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>名稱</th><th>類別</th><th>時段</th><th>地點</th><th>工時/薪資</th><th>操作</th></tr>
+          </thead>
+          <tbody id="sch-tbody"></tbody>
+        </table>
       </div>
-      <div class="reaction-box" id="rea-box">點擊下方按鈕開始測試</div>
-      <button class="btn" id="rea-start">開始測試</button>
-      <div class="hint" id="rea-msg">畫面變成綠色時立刻點擊！提早點會判定失敗。</div>
     </section>
 
-    <!-- 遊戲 3：67 大挑戰 -->
-    <section id="panel-c67" class="panel">
-      <div class="stats">
-        <span>倒數：<strong id="c67-time">15.0s</strong></span>
-        <span>分數：<strong id="c67-score">0</strong></span>
-        <span>最高：<strong id="c67-best">--</strong></span>
+    <!-- 3. 排行榜 Top 10 -->
+    <section id="view-leaderboard" class="view">
+      <div class="card">
+        <div class="subtabs" id="lb-modes">
+          <button class="subtab active" data-mode="memory">配對翻牌</button>
+          <button class="subtab" data-mode="reaction">反應力</button>
+          <button class="subtab" data-mode="c67">67 大挑戰</button>
+          <button class="subtab" data-mode="frog">奶蛙保衛戰</button>
+        </div>
+        <table>
+          <thead><tr><th>名次</th><th>學號/代號</th><th>最佳成績</th><th>更新時間</th></tr></thead>
+          <tbody id="lb-tbody"></tbody>
+        </table>
       </div>
-      <div class="challenge-stage" id="c67-stage">
-        <div class="stage-overlay" id="c67-overlay">點擊「開始挑戰」，連續點擊出現的 67！</div>
+    </section>
+
+    <!-- 4. UML 總覽 -->
+    <section id="view-uml" class="view">
+      <div class="card">
+        <div class="uml-grid">
+          <div class="uml-item"><h4>1. 案例圖</h4><p>UC1 解鎖建帳、UC2 新增/編輯/刪除、UC3 衝堂檢查（include）、UC6 遊戲、UC8 雲端同步（extend）。</p></div>
+          <div class="uml-item"><h4>2. 類別圖</h4><p>WebAppRouter、ScheduleService、LeaderboardService、Profile、ScheduleItem、GameScoreByMode。</p></div>
+          <div class="uml-item"><h4>3. 物件圖</h4><p>s112001 實例快照：authSession_1、profile_s112001、workShift_01（SCH-a91c4e20）、score67_s112001。</p></div>
+          <div class="uml-item"><h4>4. 活動圖</h4><p>驗證帳密 → 檢查起訖時間 → isTimeOverlap_() → 強制儲存或寫入 → 重算 3hr / $570。</p></div>
+          <div class="uml-item"><h4>5. 時序圖</h4><p>前端呼叫 createSchedule → verifyOrRegisterOwner_ → 查同日行程 → appendRow → 重抓資料。</p></div>
+          <div class="uml-item"><h4>6. 溝通圖</h4><p>學生、前端視圖、code.gs 與 Google Sheets（Profiles / Schedules）節點協作編號 1～10。</p></div>
+        </div>
       </div>
-      <button class="btn" id="c67-start">開始挑戰</button>
-      <div class="hint" id="c67-msg">點擊速度越快，連擊加成越高！</div>
     </section>
   </div>
 
   <script>
-    // 統一管理所有計時器，避免切換分頁或重開時殘留
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycby6NHw8YRRqhWBTnflFAudiwA4Bvs8EunJOIv2k4u47pSxoSJoX1f4HsfFQL2xKCO35YQ/exec';
     const timers = { intervals: [], timeouts: [], rafs: [] };
     function clearAllTimers() {
       timers.intervals.forEach(clearInterval);
       timers.timeouts.forEach(clearTimeout);
       timers.rafs.forEach(cancelAnimationFrame);
-      timers.intervals = [];
-      timers.timeouts = [];
-      timers.rafs = [];
+      timers.intervals = []; timers.timeouts = []; timers.rafs = [];
     }
 
-    // 切換分頁
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    function getOwner() { return (document.getElementById('owner-id').value || 's112001').trim(); }
+    function storageKey(name) { return `cf_${getOwner()}_${name}`; }
+
+    // 帳號解鎖（本機快取）
+    document.getElementById('btn-unlock').addEventListener('click', () => {
+      const pwd = document.getElementById('owner-pwd').value;
+      if (pwd.length < 4) {
+        document.getElementById('auth-status').textContent = '密碼需 4 碼以上';
+        return;
+      }
+      localStorage.setItem(storageKey('unlocked'), '1');
+      document.getElementById('auth-status').textContent = `已解鎖 ${getOwner()}`;
+      renderSchedules();
+      renderLeaderboard();
+    });
+
+    // 主分頁切換
+    document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         clearAllTimers();
-        resetReactionUI();
-        resetC67UI();
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
         btn.classList.add('active');
-        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        document.getElementById('view-' + btn.dataset.view).classList.add('active');
+        if (btn.dataset.view === 'leaderboard') renderLeaderboard();
+        if (btn.dataset.view === 'schedule') renderSchedules();
       });
     });
 
-    /* ========= 1. 配對翻牌（正向計時 + 步數折算） ========= */
-    const memSymbols = ['🐸', '🥚', '🐔', '📚', '☕', '💻'];
-    let memFlipped = [];
-    let memMatched = 0;
-    let memMoves = 0;
-    let memLocked = false;
-    let memStartTime = 0;
-    let memStarted = false;
+    // 遊戲子分頁切換
+    document.querySelectorAll('.subtab[data-game]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearAllTimers();
+        document.querySelectorAll('.subtab[data-game]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.game-panel').forEach(p => p.style.display = 'none');
+        btn.classList.add('active');
+        document.getElementById('game-' + btn.dataset.game).style.display = 'block';
+        if (btn.dataset.game === 'memory') initMemory();
+      });
+    });
 
-    const memGrid = document.getElementById('mem-grid');
-    const memTimeEl = document.getElementById('mem-time');
-    const memMovesEl = document.getElementById('mem-moves');
-    const memBestEl = document.getElementById('mem-best');
-    const memMsgEl = document.getElementById('mem-msg');
-
-    function loadMemBest() {
-      const best = localStorage.getItem('cf_mem_best');
-      memBestEl.textContent = best ? `${best} 分` : '--';
+    // 排行榜紀錄（本機 + 嘗試同步 GAS）
+    function recordScore(mode, score, label) {
+      const list = JSON.parse(localStorage.getItem(`cf_lb_${mode}`) || '[]');
+      list.push({
+        ownerId: getOwner(),
+        score,
+        label: label || `${score}`,
+        updatedAt: new Date().toLocaleString('zh-TW', { hour12: false })
+      });
+      if (mode === 'reaction') list.sort((a, b) => a.score - b.score);
+      else list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(`cf_lb_${mode}`, JSON.stringify(list.slice(0, 10)));
+      trySyncGas(mode, score);
     }
 
+    async function trySyncGas(mode, score) {
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveScore', ownerId: getOwner(), modeKey: mode, score })
+        });
+        document.getElementById('auth-status').textContent = '已寫入本機並嘗試同步雲端';
+      } catch (_) {
+        document.getElementById('auth-status').textContent = '已存本機（離線/CORS 回退）';
+      }
+    }
+
+    document.getElementById('btn-sync').addEventListener('click', () => {
+      const activeMode = document.querySelector('#lb-modes .subtab.active')?.dataset.mode || 'memory';
+      const list = JSON.parse(localStorage.getItem(`cf_lb_${activeMode}`) || '[]');
+      if (list[0]) trySyncGas(activeMode, list[0].score);
+      renderLeaderboard();
+    });
+
+    let currentLbMode = 'memory';
+    document.querySelectorAll('#lb-modes .subtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#lb-modes .subtab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLbMode = btn.dataset.mode;
+        renderLeaderboard();
+      });
+    });
+
+    function renderLeaderboard() {
+      const list = JSON.parse(localStorage.getItem(`cf_lb_${currentLbMode}`) || '[]');
+      const tbody = document.getElementById('lb-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#94a3b8">尚無紀錄，先玩一場吧！</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((r, i) =>
+        `<tr><td>#${i + 1}</td><td>${r.ownerId}</td><td><strong>${r.label}</strong></td><td>${r.updatedAt}</td></tr>`
+      ).join('');
+    }
+
+    /* 1. 配對翻牌 */
+    const memSyms = ['🐸', '🥚', '🐔', '📚', '☕', '💻'];
+    let memFlip = [], memMatch = 0, memMoves = 0, memLock = false, memStart = 0, memStarted = false;
     function initMemory() {
       clearAllTimers();
-      memFlipped = [];
-      memMatched = 0;
-      memMoves = 0;
-      memLocked = false;
-      memStarted = false;
-      memTimeEl.textContent = '0.0s';
-      memMovesEl.textContent = '0';
-      memMsgEl.textContent = '翻開任意一張牌即開始計時！';
-      loadMemBest();
-
-      const deck = [...memSymbols, ...memSymbols].sort(() => Math.random() - 0.5);
-      memGrid.innerHTML = '';
-      deck.forEach(sym => {
-        const tile = document.createElement('button');
-        tile.className = 'card-tile';
-        tile.textContent = sym;
-        tile.addEventListener('click', () => flipCard(tile));
-        memGrid.appendChild(tile);
-      });
-    }
-
-    function startMemTimer() {
-      memStartTime = performance.now();
-      const id = setInterval(() => {
-        const sec = ((performance.now() - memStartTime) / 1000).toFixed(1);
-        memTimeEl.textContent = `${sec}s`;
-      }, 100);
-      timers.intervals.push(id);
-    }
-
-    function flipCard(tile) {
-      if (memLocked || tile.classList.contains('flipped') || tile.classList.contains('matched')) return;
-      if (!memStarted) {
-        memStarted = true;
-        startMemTimer();
-      }
-      tile.classList.add('flipped');
-      memFlipped.push(tile);
-
-      if (memFlipped.length === 2) {
-        memLocked = true;
-        memMoves++;
-        memMovesEl.textContent = memMoves;
-        const [a, b] = memFlipped;
-        if (a.textContent === b.textContent) {
-          a.classList.add('matched');
-          b.classList.add('matched');
-          memMatched += 2;
-          memFlipped = [];
-          memLocked = false;
-          if (memMatched === memSymbols.length * 2) {
-            clearAllTimers();
-            const elapsed = (performance.now() - memStartTime) / 1000;
-            const score = Math.max(100, Math.round(1000 - elapsed * 18 - memMoves * 15));
-            memMsgEl.textContent = `完成！耗時 ${elapsed.toFixed(1)}s，獲得 ${score} 分`;
-            const prevBest = Number(localStorage.getItem('cf_mem_best') || 0);
-            if (score > prevBest) {
-              localStorage.setItem('cf_mem_best', score);
-              loadMemBest();
+      memFlip = []; memMatch = 0; memMoves = 0; memLock = false; memStarted = false;
+      document.getElementById('mem-time').textContent = '0.0s';
+      document.getElementById('mem-moves').textContent = '0';
+      const best = JSON.parse(localStorage.getItem('cf_lb_memory') || '[]')[0];
+      document.getElementById('mem-best').textContent = best ? `${best.score} 分` : '--';
+      const grid = document.getElementById('mem-grid');
+      grid.innerHTML = '';
+      [...memSyms, ...memSyms].sort(() => Math.random() - 0.5).forEach(sym => {
+        const b = document.createElement('button');
+        b.className = 'card-tile'; b.textContent = sym;
+        b.onclick = () => {
+          if (memLock || b.classList.contains('flipped') || b.classList.contains('matched')) return;
+          if (!memStarted) {
+            memStarted = true; memStart = performance.now();
+            timers.intervals.push(setInterval(() => {
+              document.getElementById('mem-time').textContent = `${((performance.now() - memStart) / 1000).toFixed(1)}s`;
+            }, 100));
+          }
+          b.classList.add('flipped'); memFlip.push(b);
+          if (memFlip.length === 2) {
+            memLock = true; memMoves++;
+            document.getElementById('mem-moves').textContent = memMoves;
+            const [a, c] = memFlip;
+            if (a.textContent === c.textContent) {
+              a.classList.add('matched'); c.classList.add('matched');
+              memMatch += 2; memFlip = []; memLock = false;
+              if (memMatch === 12) {
+                clearAllTimers();
+                const sec = (performance.now() - memStart) / 1000;
+                const score = Math.max(100, Math.round(1000 - sec * 18 - memMoves * 15));
+                document.getElementById('mem-msg').textContent = `完成！${sec.toFixed(1)}s / ${memMoves}步 → ${score} 分`;
+                recordScore('memory', score, `${score} 分 (${sec.toFixed(1)}s)`);
+                initMemory();
+              }
+            } else {
+              timers.timeouts.push(setTimeout(() => {
+                a.classList.remove('flipped'); c.classList.remove('flipped');
+                memFlip = []; memLock = false;
+              }, 500));
             }
           }
-        } else {
-          const tid = setTimeout(() => {
-            a.classList.remove('flipped');
-            b.classList.remove('flipped');
-            memFlipped = [];
-            memLocked = false;
-          }, 550);
-          timers.timeouts.push(tid);
-        }
-      }
+        };
+        grid.appendChild(b);
+      });
     }
-
-    document.getElementById('mem-start').addEventListener('click', initMemory);
+    document.getElementById('mem-start').onclick = initMemory;
     initMemory();
 
-    /* ========= 2. 反應力點擊 ========= */
+    /* 2. 反應力點擊 */
+    let reaState = 'idle', reaGo = 0;
     const reaBox = document.getElementById('rea-box');
-    const reaStartBtn = document.getElementById('rea-start');
-    const reaLastEl = document.getElementById('rea-last');
-    const reaBestEl = document.getElementById('rea-best');
-    const reaMsgEl = document.getElementById('rea-msg');
-    let reaState = 'idle'; // idle | waiting | ready
-    let reaGoTime = 0;
-
-    function loadReaBest() {
-      const best = localStorage.getItem('cf_rea_best');
-      reaBestEl.textContent = best ? `${best} ms` : '--';
+    function updateReaBest() {
+      const best = JSON.parse(localStorage.getItem('cf_lb_reaction') || '[]')[0];
+      document.getElementById('rea-best').textContent = best ? `${best.score} ms` : '--';
     }
-
-    function resetReactionUI() {
-      reaState = 'idle';
-      reaBox.className = 'reaction-box';
-      reaBox.textContent = '點擊下方按鈕開始測試';
-      reaStartBtn.disabled = false;
-    }
-
-    reaStartBtn.addEventListener('click', () => {
-      clearAllTimers();
-      reaState = 'waiting';
-      reaStartBtn.disabled = true;
-      reaBox.className = 'reaction-box waiting';
-      reaBox.textContent = '等待變綠...';
-      reaMsgEl.textContent = '保持專注，不要提前點擊！';
-      const delay = 1200 + Math.random() * 2500;
-      const tid = setTimeout(() => {
-        reaState = 'ready';
-        reaGoTime = performance.now();
-        reaBox.className = 'reaction-box ready';
-        reaBox.textContent = '現在點擊！';
-      }, delay);
-      timers.timeouts.push(tid);
-    });
-
-    reaBox.addEventListener('click', () => {
+    updateReaBest();
+    document.getElementById('rea-start').onclick = () => {
+      clearAllTimers(); reaState = 'waiting';
+      reaBox.className = 'reaction-box waiting'; reaBox.textContent = '等待變綠...';
+      timers.timeouts.push(setTimeout(() => {
+        reaState = 'ready'; reaGo = performance.now();
+        reaBox.className = 'reaction-box ready'; reaBox.textContent = '現在點擊！';
+      }, 1100 + Math.random() * 2200));
+    };
+    reaBox.onclick = () => {
       if (reaState === 'waiting') {
-        clearAllTimers();
-        reaState = 'idle';
-        reaBox.className = 'reaction-box';
-        reaBox.textContent = '太早點擊了！';
-        reaMsgEl.textContent = '一失誤即結束，請再試一次。';
-        reaStartBtn.disabled = false;
+        clearAllTimers(); reaState = 'idle';
+        reaBox.className = 'reaction-box'; reaBox.textContent = '太早點了（失誤結束）';
       } else if (reaState === 'ready') {
-        const ms = Math.round(performance.now() - reaGoTime);
+        const ms = Math.round(performance.now() - reaGo);
         reaState = 'idle';
-        reaBox.className = 'reaction-box';
-        reaBox.textContent = `${ms} ms`;
-        reaLastEl.textContent = `${ms} ms`;
-        reaStartBtn.disabled = false;
-        const prevBest = localStorage.getItem('cf_rea_best');
-        if (!prevBest || ms < Number(prevBest)) {
-          localStorage.setItem('cf_rea_best', ms);
-          loadReaBest();
-          reaMsgEl.textContent = '新紀錄！反應超快！';
-        } else {
-          reaMsgEl.textContent = '不錯喔，再挑戰更快的成績！';
-        }
+        reaBox.className = 'reaction-box'; reaBox.textContent = `${ms} ms`;
+        document.getElementById('rea-last').textContent = `${ms} ms`;
+        recordScore('reaction', ms, `${ms} ms`);
+        updateReaBest();
       }
-    });
-    loadReaBest();
+    };
 
-    /* ========= 3. 67 大挑戰（限時連擊加分） ========= */
-    const c67Stage = document.getElementById('c67-stage');
-    const c67Overlay = document.getElementById('c67-overlay');
-    const c67TimeEl = document.getElementById('c67-time');
-    const c67ScoreEl = document.getElementById('c67-score');
-    const c67BestEl = document.getElementById('c67-best');
-    const c67StartBtn = document.getElementById('c67-start');
-    const c67MsgEl = document.getElementById('c67-msg');
-    let c67Score = 0;
-    let c67EndTime = 0;
-    let c67LastClick = 0;
-    let c67Running = false;
-
-    function loadC67Best() {
-      const best = localStorage.getItem('cf_c67_best');
-      c67BestEl.textContent = best ? `${best} 分` : '--';
+    /* 3. 67 大挑戰 */
+    let c67Score = 0, c67Running = false, c67Last = 0, c67End = 0;
+    function updateC67Best() {
+      const best = JSON.parse(localStorage.getItem('cf_lb_c67') || '[]')[0];
+      document.getElementById('c67-best').textContent = best ? `${best.score} 分` : '--';
     }
-
-    function resetC67UI() {
-      c67Running = false;
-      c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
-      c67Overlay.style.display = 'grid';
-      c67StartBtn.disabled = false;
-      c67TimeEl.textContent = '15.0s';
-    }
-
+    updateC67Best();
     function spawn67() {
-      c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
+      const stage = document.getElementById('c67-stage');
+      stage.querySelectorAll('.target-67').forEach(e => e.remove());
       const btn = document.createElement('button');
-      btn.className = 'target-67';
-      btn.textContent = '67';
-      const maxX = Math.max(0, c67Stage.clientWidth - 76);
-      const maxY = Math.max(0, c67Stage.clientHeight - 76);
-      btn.style.left = Math.floor(Math.random() * maxX) + 'px';
-      btn.style.top = Math.floor(Math.random() * maxY) + 'px';
-      btn.addEventListener('click', () => {
+      btn.className = 'target-67'; btn.textContent = '67';
+      btn.style.left = Math.floor(Math.random() * Math.max(0, stage.clientWidth - 72)) + 'px';
+      btn.style.top = Math.floor(Math.random() * Math.max(0, stage.clientHeight - 72)) + 'px';
+      btn.onclick = () => {
         if (!c67Running) return;
-        const now = performance.now();
-        const gap = now - c67LastClick;
-        c67LastClick = now;
-        const bonus = gap < 450 ? 25 : gap < 700 ? 15 : 10;
+        const now = performance.now(), gap = now - c67Last; c67Last = now;
+        const bonus = gap < 450 ? 25 : gap < 750 ? 15 : 10;
         c67Score += bonus;
-        c67ScoreEl.textContent = c67Score;
-        c67MsgEl.textContent = `點擊成功！+${bonus} 分（間隔 ${Math.round(gap)}ms）`;
+        document.getElementById('c67-score').textContent = c67Score;
+        document.getElementById('c67-msg').textContent = `+${bonus} 分（間隔 ${Math.round(gap)}ms）`;
         spawn67();
-      });
-      c67Stage.appendChild(btn);
+      };
+      stage.appendChild(btn);
+    }
+    document.getElementById('c67-start').onclick = () => {
+      clearAllTimers(); c67Score = 0; c67Running = true;
+      document.getElementById('c67-score').textContent = '0';
+      document.getElementById('c67-overlay').style.display = 'none';
+      const now = performance.now(); c67Last = now; c67End = now + 15000;
+      spawn67();
+      timers.intervals.push(setInterval(() => {
+        const rem = Math.max(0, (c67End - performance.now()) / 1000);
+        document.getElementById('c67-time').textContent = `${rem.toFixed(1)}s`;
+        if (rem <= 0) {
+          clearAllTimers(); c67Running = false;
+          document.getElementById('c67-stage').querySelectorAll('.target-67').forEach(e => e.remove());
+          const ov = document.getElementById('c67-overlay');
+          ov.style.display = 'grid'; ov.textContent = `結束！得分 ${c67Score}`;
+          recordScore('c67', c67Score, `${c67Score} 分`); updateC67Best();
+        }
+      }, 100));
+    };
+
+    /* 4. 奶蛙保衛戰 */
+    let frogScore = 0, frogRunning = false, frogEnd = 0;
+    function updateFrogBest() {
+      const best = JSON.parse(localStorage.getItem('cf_lb_frog') || '[]')[0];
+      document.getElementById('frog-best').textContent = best ? `${best.score} 分` : '--';
+    }
+    updateFrogBest();
+    function frogEndGame(msg) {
+      clearAllTimers(); frogRunning = false;
+      document.querySelectorAll('#frog-lanes .slot').forEach(s => s.innerHTML = '');
+      document.getElementById('frog-msg').textContent = msg;
+      recordScore('frog', frogScore, `${frogScore} 分`); updateFrogBest();
+    }
+    document.getElementById('frog-start').onclick = () => {
+      clearAllTimers(); frogScore = 0; frogRunning = true;
+      frogEnd = performance.now() + 20000;
+      document.getElementById('frog-score').textContent = '0';
+      document.getElementById('frog-msg').textContent = '守衛中！';
+      const spawnEnemy = () => {
+        if (!frogRunning) return;
+        const lanes = [...document.querySelectorAll('#frog-lanes .slot')];
+        const slot = lanes[Math.floor(Math.random() * lanes.length)];
+        slot.innerHTML = '';
+        const enemy = document.createElement('button');
+        enemy.className = 'enemy'; enemy.textContent = '👾';
+        let hit = false;
+        enemy.onclick = () => {
+          hit = true; slot.innerHTML = ''; frogScore += 20;
+          document.getElementById('frog-score').textContent = frogScore;
+        };
+        slot.appendChild(enemy);
+        timers.timeouts.push(setTimeout(() => {
+          if (!hit && frogRunning) frogEndGame(`漏接一隻，一失誤即結束！得分 ${frogScore}`);
+        }, 1600));
+      };
+      spawnEnemy();
+      timers.intervals.push(setInterval(spawnEnemy, 1200));
+      timers.intervals.push(setInterval(() => {
+        const rem = Math.max(0, (frogEnd - performance.now()) / 1000);
+        document.getElementById('frog-time').textContent = `${rem.toFixed(1)}s`;
+        if (rem <= 0) frogEndGame(`守衛成功！得分 ${frogScore}`);
+      }, 100));
+    };
+
+    /* 課表與打工（含衝堂偵測） */
+    let schFilter = 'ALL', pendingPayload = null;
+    function toMin(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+    function loadSch() { return JSON.parse(localStorage.getItem(storageKey('schedules')) || '[]'); }
+    function saveSch(list) { localStorage.setItem(storageKey('schedules'), JSON.stringify(list)); }
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); schFilter = btn.dataset.filter; renderSchedules();
+      };
+    });
+
+    function commitSchedule(payload) {
+      const list = loadSch();
+      const hours = Math.max(0.5, (toMin(payload.end) - toMin(payload.start)) / 60);
+      const pay = payload.cat === '打工' ? Math.round(hours * payload.rate) : 0;
+      list.push({ id: 'SCH-' + Math.random().toString(16).slice(2, 10), ...payload, hours, pay });
+      saveSch(list);
+      pendingPayload = null;
+      document.getElementById('conflict-box').style.display = 'none';
+      renderSchedules();
     }
 
-    c67StartBtn.addEventListener('click', () => {
-      clearAllTimers();
-      c67Score = 0;
-      c67Running = true;
-      c67ScoreEl.textContent = '0';
-      c67StartBtn.disabled = true;
-      c67Overlay.style.display = 'none';
-      const now = performance.now();
-      c67LastClick = now;
-      c67EndTime = now + 15000;
-      spawn67();
+    document.getElementById('btn-add-sch').onclick = () => {
+      const title = document.getElementById('sch-title').value.trim() || '校內圖書館工讀';
+      const cat = document.getElementById('sch-cat').value;
+      const day = document.getElementById('sch-day').value;
+      const start = document.getElementById('sch-start').value;
+      const end = document.getElementById('sch-end').value;
+      const rate = Number(document.getElementById('sch-rate').value || 0);
+      const loc = document.getElementById('sch-loc').value.trim() || '校區';
+      if (toMin(end) <= toMin(start)) return alert('結束時間必須大於開始時間');
+      const payload = { title, cat, day, start, end, rate, loc };
+      const overlap = loadSch().some(x => x.day === day && toMin(start) < toMin(x.end) && toMin(end) > toMin(x.start));
+      if (overlap) {
+        pendingPayload = payload;
+        document.getElementById('conflict-box').style.display = 'block';
+        return;
+      }
+      commitSchedule(payload);
+    };
+    document.getElementById('btn-force-save').onclick = () => { if (pendingPayload) commitSchedule(pendingPayload); };
 
-      const id = setInterval(() => {
-        const remain = Math.max(0, (c67EndTime - performance.now()) / 1000);
-        c67TimeEl.textContent = `${remain.toFixed(1)}s`;
-        if (remain <= 0) {
-          clearAllTimers();
-          c67Running = false;
-          c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
-          c67Overlay.style.display = 'grid';
-          c67Overlay.textContent = `時間到！本次得分：${c67Score} 分`;
-          c67StartBtn.disabled = false;
-          const prevBest = Number(localStorage.getItem('cf_c67_best') || 0);
-          if (c67Score > prevBest) {
-            localStorage.setItem('cf_c67_best', c67Score);
-            loadC67Best();
-            c67MsgEl.textContent = '打破本機最高紀錄！';
-          }
-        }
-      }, 100);
-      timers.intervals.push(id);
-    });
-    loadC67Best();
+    function renderSchedules() {
+      const list = loadSch();
+      const filtered = schFilter === 'ALL' ? list : list.filter(x => x.cat === schFilter);
+      const work = list.filter(x => x.cat === '打工');
+      document.getElementById('sum-hours').textContent = `${work.reduce((s, x) => s + x.hours, 0)} hr`;
+      document.getElementById('sum-pay').textContent = `$${work.reduce((s, x) => s + x.pay, 0)}`;
+      document.getElementById('sum-count').textContent = list.length;
+      document.getElementById('sch-tbody').innerHTML = filtered.map(x =>
+        `<tr><td>${x.id}</td><td>${x.title}</td><td>${x.cat}</td><td>週${x.day} ${x.start}-${x.end}</td><td>${x.loc}</td><td>${x.hours}hr / $${x.pay}</td><td><button class="btn danger" onclick="delSch('${x.id}')">刪</button></td></tr>`
+      ).join('');
+    }
+    window.delSch = id => { saveSch(loadSch().filter(x => x.id !== id)); renderSchedules(); };
+    renderSchedules();
   </script>
 </body>
 </html>
