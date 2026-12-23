@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFlow - 奶蛙・奶蛋・奶雞 小遊戲中心</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(20, 29, 49, 0.92);
+      --panel-border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --yellow-meme: #facc15;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #172554 0%, var(--bg) 55%), radial-gradient(circle at 85% 80%, #14532d 0%, transparent 45%);
+      color: var(--text);
+    }
+    header {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 15px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+    .brand-pill { background: rgba(250, 204, 21, 0.18); color: #fde047; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    .nav a:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav a.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
+
+    .auth-bar {
+      background: rgba(15, 23, 42, 0.75);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 10px 28px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .auth-bar input {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .main-wrap { max-width: 1160px; margin: 24px auto; padding: 0 18px 40px; display: grid; grid-template-columns: 1fr 350px; gap: 22px; align-items: start; }
+    @media (max-width: 920px) { .main-wrap { grid-template-columns: 1fr; } }
+
+    .game-panel, .board-panel {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+    .mode-switch { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mode-btn {
+      background: rgba(51, 65, 85, 0.75);
+      color: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .mode-btn:hover { background: rgba(71, 85, 105, 0.9); }
+    .mode-btn.active { background: linear-gradient(135deg, #16a34a, #22c55e); color: #fff; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35); }
+    .mode-btn.hot.active { background: linear-gradient(135deg, #ea580c, #facc15); color: #0f172a; box-shadow: 0 4px 16px rgba(250, 204, 21, 0.45); }
+
+    .board-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0 8px; }
+    .board-tab {
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #263248;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .board-tab:hover { color: #f8fafc; border-color: #475569; }
+    .board-tab.active { background: #eab308; color: #0f172a; border-color: #fde047; }
+    .board-sub { font-size: 12px; color: #fde047; margin-bottom: 6px; font-weight: 600; }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 11px 16px;
+      border-radius: 11px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+
+    .stage-box {
+      background: #060911;
+      border: 2px solid #263248;
+      border-radius: 14px;
+      min-height: 360px;
+      position: relative;
+      overflow: hidden;
+    }
+    canvas { width: 100%; height: auto; display: block; touch-action: none; }
+    .mini-area { padding: 18px; min-height: 360px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+    .reflex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 440px; }
+    .reflex-cell {
+      height: 90px;
+      border-radius: 12px;
+      background: #131c31;
+      border: 2px solid #263248;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, border-color 0.12s;
+    }
+    .reflex-cell:hover { transform: scale(1.03); }
+    .reflex-cell.good { background: rgba(20, 83, 45, 0.85); border-color: #4ade80; }
+    .reflex-cell.bad { background: rgba(127, 29, 29, 0.85); border-color: #f87171; }
+
+    .flip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 430px; }
+    .flip-card {
+      height: 76px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #1e293b, #334155);
+      border: 2px solid #475569;
+      color: #fde047;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .flip-card:hover { transform: translateY(-2px); }
+    .flip-card.revealed { background: #0f172a; border-color: #38bdf8; color: #fff; }
+    .flip-card.matched { background: rgba(20, 83, 45, 0.65); border-color: #4ade80; color: #fff; }
+
+    .calc-question { font-size: 21px; font-weight: 800; margin-bottom: 16px; text-align: center; color: #fde047; }
+    .calc-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 390px; }
+    .calc-opt {
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .calc-opt:hover { transform: translateY(-2px); }
+
+    @keyframes firePulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.8)); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.95)); }
+    }
+    .s67-fire-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .s67-banner {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fde047;
+      text-align: center;
+      text-shadow: 0 0 12px rgba(234, 88, 12, 0.85);
+    }
+    .s67-hand-btn {
+      width: 170px;
+      height: 150px;
+      border-radius: 22px;
+      border: 3px solid #fb923c;
+      background: radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.28), rgba(234, 88, 12, 0.25) 60%, #180c07 100%);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      animation: firePulse 0.65s infinite ease-in-out;
+      transition: transform 0.06s ease;
+      user-select: none;
+    }
+    .s67-hand-btn:active { transform: scale(0.92); }
+    .s67-speed-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fed7aa;
+      background: rgba(194, 65, 12, 0.65);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 186, 116, 0.5);
+    }
+
+    .controls { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button.primary {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    button.primary:hover { transform: translateY(-1px); }
+    button.sub {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.sub:hover { background: #475569; }
+
+    .meme-quote {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(20, 83, 45, 0.55);
+      color: #dcfce7;
+      font-size: 13px;
+      border-left: 4px solid #4ade80;
+    }
+    .status-msg {
+      margin-top: 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: rgba(9, 13, 22, 0.85);
+      color: #7dd3fc;
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+    }
+    .hint { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid rgba(148, 163, 184, 0.14); padding: 9px 6px; text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+    .rank-1 { color: #facc15; font-weight: 800; }
+    .rank-2 { color: #e2e8f0; font-weight: 800; }
+    .rank-3 { color: #fb923c; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="hdrMascots"></span>
+      <span>CampusFlow</span>
+      <span class="brand-pill">奶蛙・奶蛋・奶雞 小遊戲中心</span>
+    </div>
+    <nav class="nav">
+      <a href="<?= baseUrl ?>?page=schedule" target="_top">排程與打工總覽</a>
+      <a href="<?= baseUrl ?>?page=worklog" target="_top">打工工時明細</a>
+      <a href="<?= baseUrl ?>?page=game" target="_top" class="active">奶蛙・奶蛋・奶雞小遊戲</a>
+    </nav>
+  </header>
+
+  <div class="auth-bar">
+    <span>目前玩家：<strong id="ownerBadge" style="color:#38bdf8;">訪客（未登入不計入雲端榜）</strong></span>
+    <input id="ownerInput" placeholder="個人代號或學號" style="width:145px;">
+    <input id="pwdInput" type="password" placeholder="管理表密碼" style="width:145px;">
+    <button class="primary" onclick="loginPlayer()" style="padding:6px 12px;font-size:13px;">綁定玩家帳號</button>
+    <button class="sub" onclick="logoutPlayer()" style="padding:6px 11px;font-size:13px;">登出</button>
+  </div>
+
+  <div class="main-wrap">
+    <div class="game-panel">
+      <div class="mode-switch">
+        <button id="btn-frog" class="mode-btn active" onclick="switchMode('frog')">💛 奶蛙保衛戰</button>
+        <button id="btn-reflex" class="mode-btn" onclick="switchMode('reflex')">⚡ 反應力點擊</button>
+        <button id="btn-flip" class="mode-btn" onclick="switchMode('flip')">🃏 配對翻牌</button>
+        <button id="btn-calc" class="mode-btn" onclick="switchMode('calc')">🧮 薪資計算機</button>
+        <button id="btn-s67" class="mode-btn hot" onclick="switchMode('s67')">🔥 67 大挑戰</button>
+      </div>
+
+      <div class="hud">
+        <div>本局分數：<strong id="scoreText" style="color:#facc15;">0</strong></div>
+        <div>此模式最高：<strong id="bestText" style="color:#38bdf8;">0</strong></div>
+        <div>狀態/計時：<strong id="infoText">待命中</strong></div>
+      </div>
+
+      <div class="stage-box">
+        <canvas id="gameCanvas" width="540" height="360"></canvas>
+        <div id="miniArea" class="mini-area" style="display:none;"></div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" onclick="startCurrentMode()">開始 / 重新開始</button>
+        <button class="sub" onclick="cycleCreatureStyle()" id="skinBtn">主角：奶蛙</button>
+        <button class="sub" onclick="toggleMute()" id="muteBtn">音效：開</button>
+      </div>
+
+      <div class="meme-quote" id="memeQuote">💛 奶蛙・奶蛋・奶雞：「只要不衝堂，今天就是好日子！」</div>
+      <div class="status-msg" id="syncMsg">提示：登入管理表帳號後遊玩，各模式最高分會分開同步至排行榜！</div>
+      <div class="hint" id="modeHint"></div>
+    </div>
+
+    <div class="board-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;">🏆 分模式排行榜 Top 10</h3>
+        <button class="sub" onclick="refreshLeaderboard()" style="padding:5px 10px;font-size:12px;">重新整理</button>
+      </div>
+
+      <div class="board-tabs">
+        <button id="btab-ALL" class="board-tab" onclick="selectBoardTab('ALL')">總榜</button>
+        <button id="btab-frog" class="board-tab active" onclick="selectBoardTab('frog')">奶蛙保衛戰</button>
+        <button id="btab-reflex" class="board-tab" onclick="selectBoardTab('reflex')">反應力</button>
+        <button id="btab-flip" class="board-tab" onclick="selectBoardTab('flip')">配對翻牌</button>
+        <button id="btab-calc" class="board-tab" onclick="selectBoardTab('calc')">薪資計算</button>
+        <button id="btab-s67" class="board-tab" onclick="selectBoardTab('s67')">🔥67手勢</button>
+      </div>
+      <div class="board-sub" id="boardLabel">目前榜單：奶蛙保衛戰排行榜</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>名次</th>
+            <th>玩家代號</th>
+            <th>分數</th>
+          </tr>
+        </thead>
+        <tbody id="leaderBody">
+          <tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">載入排行榜中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const AUTH_STORAGE_KEY = 'campusflow_auth_session';
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const miniArea = document.getElementById('miniArea');
+
+    const CREATURE_STYLES = [
+      { key: 'frog', name: '奶蛙' },
+      { key: 'egg', name: '奶蛋' },
+      { key: 'chicken', name: '奶雞' }
+    ];
+    const BOARD_TITLES = {
+      ALL: '全模式累計總榜',
+      frog: '奶蛙保衛戰排行榜',
+      reflex: '反應力點擊排行榜',
+      flip: '配對翻牌排行榜',
+      calc: '薪資計算機排行榜',
+      s67: '🔥 67 大挑戰排行榜'
+    };
+
+    let creatureStyleIdx = 0;
+    let currentMode = 'frog';
+    let boardMode = 'frog';
+    let bestScore = 0;
+    let score = 0;
+    let muted = false;
+    let audioCtx = null;
+
+    let animId = null;
+    let intervalId = null;
+    let countdownId = null;
+
+    // 💛 奶蛙保衛戰
+    let frogRunning = false;
+    let frogFrame = 0;
+    let frogMood = 'normal';
+    let frogMoodTimer = 0;
+    let frogEntities = [];
+    let keys = { left: false, right: false };
+    const frogPlayer = { x: canvas.width / 2 - 28, y: canvas.height - 56, w: 56, h: 44, speed: 6.8 };
+
+    // ⚡ 反應力點擊
+    let reflexActive = false;
+    let reflexCells = [];
+    let reflexPendingGoodIdx = -1;
+
+    // 🃏 配對翻牌（比誰花最少時間全部翻完）
+    let flipActive = false;
+    let flipCards = [];
+    let flipFlipped = [];
+    let flipLock = false;
+    let flipMoves = 0;
+    let flipSeconds = 0;
+
+    // 🧮 薪資計算機
+    let calcActive = false;
+    let calcAnswer = 0;
+
+    // 🔥 67 大挑戰（很火的 67 手勢 + 時間內點越快分數越多）
+    let s67Active = false;
+    let s67TimeLeft = 15;
+    let s67LastTapTime = 0;
+    let s67TapCount = 0;
+
+    function getCurrentCreature() {
+      return CREATURE_STYLES[creatureStyleIdx];
+    }
+
+    function creatureSvgHtml(key, size = 34) {
+      if (key === 'chicken') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="8" r="6" fill="#ef4444"/><circle cx="25" cy="11" r="4.5" fill="#ef4444"/><circle cx="39" cy="11" r="4.5" fill="#ef4444"/><polygon points="16,42 4,34 10,28 4,22 18,24" fill="#facc15"/><ellipse cx="34" cy="36" rx="18" ry="20" fill="#facc15"/><circle cx="27" cy="28" r="5" fill="#86efac"/><circle cx="27" cy="28" r="2.3" fill="#0f172a"/><circle cx="41" cy="28" r="5" fill="#86efac"/><circle cx="41" cy="28" r="2.3" fill="#0f172a"/><path d="M29 36 Q34 40 39 36" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+      }
+      if (key === 'egg') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="34" rx="19" ry="24" fill="#facc15"/><circle cx="24" cy="27" r="5.2" fill="#86efac"/><circle cx="24" cy="27" r="2.4" fill="#0f172a"/><circle cx="40" cy="27" r="5.2" fill="#86efac"/><circle cx="40" cy="27" r="2.4" fill="#0f172a"/><path d="M27 36 Q32 40 37 36" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="20" ry="21" fill="#facc15"/><path d="M15 32 L26 40 M49 32 L38 40" stroke="#ca8a04" stroke-width="4" stroke-linecap="round"/><text x="32" y="45" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="bold">♥</text><circle cx="24" cy="25" r="5.2" fill="#86efac"/><circle cx="24" cy="25" r="2.4" fill="#0f172a"/><circle cx="40" cy="25" r="5.2" fill="#86efac"/><circle cx="40" cy="25" r="2.4" fill="#0f172a"/><path d="M27 33 Q32 37 37 33" stroke="#422006" stroke-width="2.2" fill="none"/></svg>`;
+    }
+
+    /* 火焰 67 手勢 SVG 圖示 */
+    function fire67GestureSvg(size = 76) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 80 80" aria-hidden="true">
+        <path d="M40 6 C52 20 66 28 66 46 C66 61 54 72 40 72 C26 72 14 61 14 46 C14 34 22 26 27 18 C29 25 34 27 36 22 C38 16 37 10 40 6 Z" fill="#f97316"/>
+        <path d="M40 24 C47 33 54 39 54 50 C54 58 48 64 40 64 C32 64 26 58 26 50 C26 43 31 38 34 33 C36 37 39 38 40 24 Z" fill="#facc15"/>
+        <rect x="20" y="34" width="7" height="22" rx="3.5" fill="#fef08a" stroke="#7c2d12" stroke-width="2"/>
+        <rect x="29" y="28" width="7" height="28" rx="3.5" fill="#fef08a" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M38 46 L48 34 L54 39 L44 52 Z" fill="#fef08a" stroke="#7c2d12" stroke-width="2"/>
+        <text x="40" y="76" text-anchor="middle" fill="#fde047" font-size="13" font-weight="900">67</text>
+      </svg>`;
+    }
+
+    document.getElementById('hdrMascots').innerHTML =
+      creatureSvgHtml('frog', 26) + creatureSvgHtml('egg', 26) + creatureSvgHtml('chicken', 26);
+
+    function cycleCreatureStyle() {
+      creatureStyleIdx = (creatureStyleIdx + 1) % CREATURE_STYLES.length;
+      document.getElementById('skinBtn').textContent = `主角：${getCurrentCreature().name}`;
+      if (currentMode === 'frog' && !frogRunning) drawFrogIdle();
+      if (currentMode === 'reflex') renderReflexGrid(reflexActive);
+      if (currentMode === 's67' && s67Active) render67Stage();
+    }
+
+    function clearAllTimers() {
+      frogRunning = false;
+      reflexActive = false;
+      flipActive = false;
+      calcActive = false;
+      s67Active = false;
+      if (animId) cancelAnimationFrame(animId);
+      if (intervalId) clearInterval(intervalId);
+      if (countdownId) clearInterval(countdownId);
+      animId = null;
+      intervalId = null;
+      countdownId = null;
+    }
+
+    function failAndEndGame(reasonText) {
+      clearAllTimers();
+      playTone(170, 0.28, 'sawtooth');
+      document.getElementById('infoText').textContent = '失誤結束';
+      document.getElementById('memeQuote').textContent = `💥 ${getCurrentCreature().name}失誤一次即結束：${reasonText}`;
+      if (currentMode === 'reflex') renderReflexGrid(false);
+      if (currentMode === 'calc') {
+        miniArea.innerHTML = `<div class="calc-question">${creatureSvgHtml(getCurrentCreature().key, 40)}<br>答錯結束！最終得分：${score} 分</div>`;
+      }
+      uploadScoreToCloud(score);
+    }
+
+    function setScore(val) {
+      score = Math.max(0, Math.round(val));
+      document.getElementById('scoreText').textContent = score;
+    }
+
+    function playTone(freq, duration, type = 'sine') {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById('muteBtn').textContent = muted ? '音效：關' : '音效：開';
+    }
+
+    function getAuth() {
+      try { return JSON.parse(sessionStorage.getItem(AUTH_STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setAuth(ownerId, password) {
+      sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ownerId: String(ownerId || '').trim(), password: String(password || '') }));
+    }
+    function loginPlayer() {
+      const ownerId = document.getElementById('ownerInput').value.trim();
+      const password = document.getElementById('pwdInput').value;
+      if (!ownerId || password.length < 4) {
+        document.getElementById('syncMsg').textContent = '請輸入個人代號與至少 4 位數密碼';
+        return;
+      }
+      setAuth(ownerId, password);
+      updateAuthUI();
+      refreshLeaderboard();
+    }
+    function logoutPlayer() {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      document.getElementById('pwdInput').value = '';
+      bestScore = 0;
+      document.getElementById('bestText').textContent = '0';
+      updateAuthUI();
+      refreshLeaderboard();
+    }
+    function updateAuthUI() {
+      const auth = getAuth();
+      if (auth.ownerId && auth.password) {
+        document.getElementById('ownerBadge').textContent = auth.ownerId;
+        document.getElementById('ownerInput').value = auth.ownerId;
+        document.getElementById('pwdInput').value = auth.password;
+      } else {
+        document.getElementById('ownerBadge').textContent = '訪客（未登入不計入雲端榜）';
+      }
+    }
+
+    function selectBoardTab(modeKey) {
+      boardMode = modeKey;
+      ['ALL', 'frog', 'reflex', 'flip', 'calc', 's67'].forEach(k => {
+        document.getElementById('btab-' + k).classList.toggle('active', k === modeKey);
+      });
+      document.getElementById('boardLabel').textContent = `目前榜單：${BOARD_TITLES[modeKey] || modeKey}`;
+      refreshLeaderboard();
+    }
+
+    function refreshLeaderboard() {
+      const auth = getAuth();
+      const queryMode = boardMode || currentMode;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok) return;
+          if (boardMode === currentMode || boardMode === 'ALL') {
+            bestScore = Number(res.myBest || 0);
+            document.getElementById('bestText').textContent = bestScore;
+          }
+          const tbody = document.getElementById('leaderBody');
+          tbody.innerHTML = '';
+          const list = res.top10 || [];
+          if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">此榜單尚無紀錄，快來搶頭香！</td></tr>';
+            return;
+          }
+          const medals = ['🥇', '🥈', '🥉'];
+          list.forEach((row, idx) => {
+            const tr = document.createElement('tr');
+            const rankCls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+            const medal = medals[idx] ? `${medals[idx]} #${idx + 1}` : `#${idx + 1}`;
+            tr.innerHTML = `
+              <td class="${rankCls}">${medal}</td>
+              <td>${escapeHtml_(row.ownerId)}</td>
+              <td><strong>${row.bestScore}</strong></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        })
+        .getGameLeaderboard(auth.ownerId || '', queryMode);
+    }
+
+    function uploadScoreToCloud(finalScore) {
+      const auth = getAuth();
+      const modeToSave = currentMode;
+      if (!auth.ownerId || !auth.password) {
+        document.getElementById('syncMsg').textContent = `本局得分 ${finalScore} 分（未登入帳號，未上傳至排行榜）`;
+        return;
+      }
+      document.getElementById('syncMsg').textContent = `正在同步「${BOARD_TITLES[modeToSave]}」成績...`;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok) {
+            document.getElementById('syncMsg').textContent = (res && res.message) || '成績同步失敗';
+            return;
+          }
+          bestScore = Number(res.bestScore || bestScore);
+          document.getElementById('bestText').textContent = bestScore;
+          document.getElementById('syncMsg').textContent = res.message;
+          selectBoardTab(modeToSave);
+        })
+        .withFailureHandler(err => {
+          document.getElementById('syncMsg').textContent = '同步發生錯誤：' + (err.message || '');
+        })
+        .saveGameScore(finalScore, auth.ownerId, auth.password, modeToSave);
+    }
+
+    function switchMode(mode) {
+      clearAllTimers();
+      currentMode = mode;
+      setScore(0);
+
+      ['frog', 'reflex', 'flip', 'calc', 's67'].forEach(m => {
+        document.getElementById('btn-' + m).classList.toggle('active', m === mode);
+      });
+      selectBoardTab(mode);
+
+      if (mode === 'frog') {
+        canvas.style.display = 'block';
+        miniArea.style.display = 'none';
+        document.getElementById('infoText').textContent = '失誤 1 次即結束';
+        document.getElementById('memeQuote').textContent = '💛 奶蛙・奶蛋・奶雞：「接住奶蛙／奶蛋／奶雞或 67 加分；撞衝堂或漏接就結束！」';
+        document.getElementById('modeHint').innerHTML = '規則：接住 <strong>奶蛙/奶蛋/奶雞(+15)</strong> 或 <strong>67(+12)</strong>；碰到 <strong>衝堂/加班/早八</strong> 或漏接好康／67 掉出底部即結束。';
+        drawFrogIdle();
+      } else if (mode === 'reflex') {
+        canvas.style.display = 'none';
+        miniArea.style.display = 'flex';
+        document.getElementById('infoText').textContent = '失誤 1 次即結束';
+        document.getElementById('memeQuote').textContent = '⚡ 反應力點擊：「點到奶蛙／奶蛋／奶雞 +12 分；點衝堂、點空或超時就結束！」';
+        document.getElementById('modeHint').innerHTML = '規則：點到 <strong>奶蛙/奶蛋/奶雞</strong> 得 +12 分；點到 <strong>💥衝堂</strong>、點空格，或目標出現後超時未點即結束。';
+        renderReflexGrid(false);
+      } else if (mode === 'flip') {
+        canvas.style.display = 'none';
+        miniArea.style.display = 'flex';
+        document.getElementById('infoText').textContent = '計時中（0s）';
+        document.getElementById('memeQuote').textContent = '🃏 配對翻牌：「比誰花最少時間全部翻完！」';
+        document.getElementById('modeHint').innerHTML = '規則：計時挑戰，將 8 組奶蛙／奶蛋／奶雞與排程卡片全部翻完，花費時間越少得分越高。';
+        renderFlipBoard(false);
+      } else if (mode === 'calc') {
+        canvas.style.display = 'none';
+        miniArea.style.display = 'flex';
+        document.getElementById('infoText').textContent = '失誤 1 次即結束';
+        document.getElementById('memeQuote').textContent = '🧮 薪資計算機：「答對一題 +20 分；算錯任一題就結束！」';
+        document.getElementById('modeHint').innerHTML = '規則：答對打工薪資算式得 +20 分；只要算錯任一題即結束。';
+        miniArea.innerHTML = `<div class="calc-question">${creatureSvgHtml(getCurrentCreature().key, 40)}<br>點擊「開始 / 重新開始」挑戰薪資速算！</div>`;
+      } else if (mode === 's67') {
+        canvas.style.display = 'none';
+        miniArea.style.display = 'flex';
+        document.getElementById('infoText').textContent = '限時 15 秒';
+        document.getElementById('memeQuote').textContent = '🔥 67 大挑戰：「火焰 67 手勢啟動！在時間內點越快分數越多！」';
+        document.getElementById('modeHint').innerHTML = '規則：限時 15 秒狂點火焰 67 手勢，點擊間隔越短速度加成越高，獲得的分數越多！';
+        miniArea.innerHTML = `<div class="s67-fire-wrap">${fire67GestureSvg(82)}<div class="s67-banner">🔥 67 手勢速點挑戰</div></div>`;
+      }
+    }
+
+    function startCurrentMode() {
+      clearAllTimers();
+      setScore(0);
+      if (currentMode === 'frog') startFrogGame();
+      else if (currentMode === 'reflex') startReflexGame();
+      else if (currentMode === 'flip') startFlipGame();
+      else if (currentMode === 'calc') startCalcGame();
+      else if (currentMode === 's67') start67Game();
+    }
+
+    function drawMemeCreature(x, y, w, h, mood, styleKey) {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+
+      if (styleKey === 'chicken') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx, y + 3, 6, 0, Math.PI * 2);
+        ctx.arc(cx - 5, y + 5, 4.5, 0, Math.PI * 2);
+        ctx.arc(cx + 5, y + 5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(x + 4, cy + 8);
+        ctx.lineTo(x - 6, y + 6);
+        ctx.lineTo(x - 3, cy);
+        ctx.lineTo(x - 7, cy - 4);
+        ctx.lineTo(x + 6, cy - 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 4, w * 0.42, h * 0.46, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (styleKey === 'egg') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 3, w * 0.42, h * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 5, w * 0.44, h * 0.46, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + 8, cy + 4);
+        ctx.lineTo(cx - 4, cy + 12);
+        ctx.moveTo(x + w - 8, cy + 4);
+        ctx.lineTo(cx + 4, cy + 12);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fb7185';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('♥', cx, cy + 15);
+      }
+
+      const eyeY = styleKey === 'chicken' ? y + 15 : y + 13;
+      [-9, 9].forEach(dx => {
+        ctx.fillStyle = '#86efac';
+        ctx.beginPath();
+        ctx.arc(cx + dx, eyeY, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        if (mood === 'panic') {
+          ctx.font = 'bold 8px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('×', cx + dx, eyeY + 3);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx + dx, eyeY, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (mood === 'happy') ctx.arc(cx, eyeY + 6, 4.5, 0, Math.PI);
+      else if (mood === 'panic') ctx.arc(cx, eyeY + 11, 4, Math.PI, Math.PI * 2);
+      else { ctx.moveTo(cx - 4, eyeY + 8); ctx.lineTo(cx + 4, eyeY + 8); }
+      ctx.stroke();
+    }
+
+    function drawFrogIdle() {
+      const c = getCurrentCreature();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawMemeCreature(canvas.width / 2 - 28, canvas.height / 2 - 54, 56, 44, 'normal', c.key);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`💛 ${c.name}保衛戰`, canvas.width / 2, canvas.height / 2 + 24);
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('按「開始 / 重新開始」出動（失誤 1 次即結束）', canvas.width / 2, canvas.height / 2 + 52);
+    }
+
+    function startFrogGame() {
+      frogFrame = 0;
+      frogEntities = [];
+      frogMood = 'normal';
+      frogMoodTimer = 0;
+      frogPlayer.x = canvas.width / 2 - frogPlayer.w / 2;
+      frogRunning = true;
+      document.getElementById('infoText').textContent = '進行中（1 失誤結束）';
+      playTone(540, 0.12, 'triangle');
+      animId = requestAnimationFrame(frogLoop);
+    }
+
+    function frogLoop() {
+      if (!frogRunning) return;
+      frogFrame++;
+      if (frogMoodTimer > 0) {
+        frogMoodTimer--;
+        if (frogMoodTimer === 0) frogMood = 'normal';
+      }
+      if (keys.left) frogPlayer.x -= frogPlayer.speed;
+      if (keys.right) frogPlayer.x += frogPlayer.speed;
+      frogPlayer.x = Math.max(0, Math.min(canvas.width - frogPlayer.w, frogPlayer.x));
+
+      const interval = Math.max(18, 36 - Math.floor(score / 50));
+      if (frogFrame % interval === 0) {
+        const sp = (2.4 + Math.min(4.2, score / 140)) + Math.random() * 1.1;
+        const r = Math.random();
+        const goodKeys = ['frog', 'egg', 'chicken'];
+        if (r < 0.25) {
+          frogEntities.push({ x: Math.random() * (canvas.width - 30), y: -30, w: 30, h: 30, speed: sp, kind: 'good', styleKey: goodKeys[Math.floor(Math.random() * 3)], pts: 15 });
+        } else if (r < 0.45) {
+          frogEntities.push({ x: Math.random() * (canvas.width - 26), y: -26, w: 26, h: 26, speed: sp, kind: 'good', label: '67', pts: 12 });
+        } else {
+          const bads = ['衝堂', '加班', '早八'];
+          frogEntities.push({ x: Math.random() * (canvas.width - 36), y: -28, w: 36, h: 26, speed: sp * 1.02, kind: 'bad', label: bads[Math.floor(Math.random() * bads.length)] });
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawMemeCreature(frogPlayer.x, frogPlayer.y, frogPlayer.w, frogPlayer.h, frogMood, getCurrentCreature().key);
+
+      for (let i = frogEntities.length - 1; i >= 0; i--) {
+        const ob = frogEntities[i];
+        ob.y += ob.speed;
+
+        if (ob.kind === 'good') {
+          if (ob.styleKey) {
+            drawMemeCreature(ob.x, ob.y, ob.w, ob.h, 'happy', ob.styleKey);
+          } else {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(ob.label, ob.x + ob.w / 2, ob.y + ob.h / 2 + 4);
+          }
+        } else {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x + ob.w / 2, ob.y + ob.h / 2 + 4);
+        }
+
+        const hit = frogPlayer.x < ob.x + ob.w && frogPlayer.x + frogPlayer.w > ob.x &&
+                    frogPlayer.y < ob.y + ob.h && frogPlayer.y + frogPlayer.h > ob.y;
+        if (hit) {
+          if (ob.kind === 'good') {
+            setScore(score + ob.pts);
+            frogMood = 'happy';
+            frogMoodTimer = 35;
+            playTone(840, 0.1, 'sine');
+            document.getElementById('memeQuote').textContent = `💛 ${getCurrentCreature().name}接住加分：+${ob.pts} 分！`;
+            frogEntities.splice(i, 1);
+          } else {
+            frogMood = 'panic';
+            drawMemeCreature(frogPlayer.x, frogPlayer.y, frogPlayer.w, frogPlayer.h, 'panic', getCurrentCreature().key);
+            failAndEndGame(`撞到「${ob.label}」`);
+            return;
+          }
+        } else if (ob.y > canvas.height + 20) {
+          if (ob.kind === 'good') {
+            frogMood = 'panic';
+            drawMemeCreature(frogPlayer.x, frogPlayer.y, frogPlayer.w, frogPlayer.h, 'panic', getCurrentCreature().key);
+            failAndEndGame('漏接好康／67 掉出畫面底部');
+            return;
+          }
+          frogEntities.splice(i, 1);
+        }
+      }
+      animId = requestAnimationFrame(frogLoop);
+    }
+
+    function startReflexGame() {
+      reflexActive = true;
+      reflexPendingGoodIdx = -1;
+      document.getElementById('infoText').textContent = '進行中（1 失誤結束）';
+      renderReflexGrid(true);
+      tickReflexTarget();
+      intervalId = setInterval(tickReflexTarget, 1200);
+    }
+
+    function renderReflexGrid(clickable) {
+      miniArea.innerHTML = '<div class="reflex-grid" id="reflexGrid"></div>';
+      const grid = document.getElementById('reflexGrid');
+      reflexCells = [];
+      for (let i = 0; i < 9; i++) {
+        const div = document.createElement('div');
+        div.className = 'reflex-cell';
+        div.dataset.type = 'empty';
+        div.onclick = () => {
+          if (!reflexActive || !clickable) return;
+          if (div.dataset.type === 'good') {
+            setScore(score + 12);
+            reflexPendingGoodIdx = -1;
+            playTone(820, 0.08, 'sine');
+            div.dataset.type = 'empty';
+            div.className = 'reflex-cell';
+            div.innerHTML = '';
+          } else if (div.dataset.type === 'bad') {
+            failAndEndGame('點到「💥衝堂」');
+          } else {
+            failAndEndGame('點到空白格');
+          }
+        };
+        grid.appendChild(div);
+        reflexCells.push(div);
+      }
+    }
+
+    function tickReflexTarget() {
+      if (!reflexActive) return;
+      if (reflexPendingGoodIdx !== -1) {
+        failAndEndGame('目標出現後超時未點');
+        return;
+      }
+      reflexCells.forEach(c => { c.dataset.type = 'empty'; c.className = 'reflex-cell'; c.innerHTML = ''; });
+      const idx = Math.floor(Math.random() * 9);
+      const isBad = Math.random() < 0.25;
+      const cell = reflexCells[idx];
+      if (isBad) {
+        cell.dataset.type = 'bad';
+        cell.className = 'reflex-cell bad';
+        cell.innerHTML = '<span style="font-size:20px;">💥</span><span style="font-size:11px;">衝堂</span>';
+        reflexPendingGoodIdx = -1;
+      } else {
+        const pick = CREATURE_STYLES[Math.floor(Math.random() * CREATURE_STYLES.length)];
+        cell.dataset.type = 'good';
+        cell.className = 'reflex-cell good';
+        cell.innerHTML = `${creatureSvgHtml(pick.key, 38)}<span style="font-size:11px;color:#dcfce7;">${pick.name}</span>`;
+        reflexPendingGoodIdx = idx;
+      }
+    }
+
+    /* 🃏 配對翻牌（比誰花最少時間全部翻完） */
+    function startFlipGame() {
+      flipActive = true;
+      flipMoves = 0;
+      flipSeconds = 0;
+      flipFlipped = [];
+      flipLock = false;
+      const base = [
+        { id: 'frog', html: creatureSvgHtml('frog', 34) },
+        { id: 'egg', html: creatureSvgHtml('egg', 34) },
+        { id: 'chicken', html: creatureSvgHtml('chicken', 34) },
+        { id: 's67', html: fire67GestureSvg(34) },
+        { id: 'work', html: '<span style="font-size:22px;">💼</span>' },
+        { id: 'pay', html: '<span style="font-size:22px;">💰</span>' },
+        { id: 'book', html: '<span style="font-size:22px;">📚</span>' },
+        { id: 'time', html: '<span style="font-size:22px;">⏰</span>' }
+      ];
+      const deck = [...base, ...base].sort(() => Math.random() - 0.5);
+      flipCards = deck.map((item, idx) => ({ idx, key: item.id, html: item.html, matched: false }));
+      document.getElementById('infoText').textContent = '已用 0 秒（配對 0/8）';
+      renderFlipBoard(true);
+
+      countdownId = setInterval(() => {
+        if (!flipActive) return;
+        flipSeconds++;
+        const donePairs = flipCards.filter(c => c.matched).length / 2;
+        document.getElementById('infoText').textContent = `已用 ${flipSeconds} 秒（配對 ${donePairs}/8）`;
+      }, 1000);
+    }
+
+    function renderFlipBoard(clickable) {
+      miniArea.innerHTML = '<div class="flip-grid" id="flipGrid"></div>';
+      const grid = document.getElementById('flipGrid');
+      flipCards.forEach((card, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flip-card' + (card.matched ? ' matched' : '');
+        btn.innerHTML = card.matched ? card.html : creatureSvgHtml(CREATURE_STYLES[i % 3].key, 24);
+        btn.onclick = () => {
+          if (!flipActive || !clickable || flipLock || card.matched || flipFlipped.includes(i)) return;
+          btn.classList.add('revealed');
+          btn.innerHTML = card.html;
+          flipFlipped.push(i);
+          playTone(620, 0.07, 'triangle');
+
+          if (flipFlipped.length === 2) {
+            flipMoves++;
+            flipLock = true;
+            const [aIdx, bIdx] = flipFlipped;
+            const a = flipCards[aIdx];
+            const b = flipCards[bIdx];
+            if (a.key === b.key) {
+              a.matched = true;
+              b.matched = true;
+              playTone(920, 0.12, 'sine');
+              flipFlipped = [];
+              flipLock = false;
+              const donePairs = flipCards.filter(c => c.matched).length / 2;
+              document.getElementById('infoText').textContent = `已用 ${flipSeconds} 秒（配對 ${donePairs}/8）`;
+              if (donePairs === 8) {
+                clearAllTimers();
+                const speedScore = Math.max(50, 300 - flipSeconds * 6 - Math.max(0, flipMoves - 8) * 4);
+                setScore(speedScore);
+                document.getElementById('infoText').textContent = `完賽耗時 ${flipSeconds} 秒`;
+                document.getElementById('memeQuote').textContent = `🃏 全翻完！耗時 ${flipSeconds} 秒（${flipMoves} 步），獲得 ${speedScore} 分！`;
+                uploadScoreToCloud(speedScore);
+              }
+            } else {
+              setTimeout(() => {
+                const btns = grid.querySelectorAll('.flip-card');
+                btns[aIdx].classList.remove('revealed');
+                btns[aIdx].innerHTML = creatureSvgHtml(CREATURE_STYLES[aIdx % 3].key, 24);
+                btns[bIdx].classList.remove('revealed');
+                btns[bIdx].innerHTML = creatureSvgHtml(CREATURE_STYLES[bIdx % 3].key, 24);
+                flipFlipped = [];
+                flipLock = false;
+              }, 450);
+            }
+          }
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function startCalcGame() {
+      calcActive = true;
+      document.getElementById('infoText').textContent = '進行中（1 失誤結束）';
+      nextCalcProblem();
+    }
+
+    function nextCalcProblem() {
+      if (!calcActive) return;
+      const rate = [185, 190, 200, 220][Math.floor(Math.random() * 4)];
+      const hours = [2, 3, 4, 5][Math.floor(Math.random() * 4)];
+      const bonus = Math.random() < 0.4 ? [50, 100, 150][Math.floor(Math.random() * 3)] : 0;
+      calcAnswer = rate * hours + bonus;
+
+      const qText = bonus > 0
+        ? `時薪 $${rate} × ${hours} 小時 + 津貼 $${bonus} = ?`
+        : `時薪 $${rate} × ${hours} 小時 = ?`;
+
+      const opts = new Set([calcAnswer]);
+      while (opts.size < 4) {
+        const delta = (Math.floor(Math.random() * 5) + 1) * 50 * (Math.random() < 0.5 ? 1 : -1);
+        const cand = calcAnswer + delta;
+        if (cand > 0) opts.add(cand);
+      }
+      const shuffled = Array.from(opts).sort(() => Math.random() - 0.5);
+
+      miniArea.innerHTML = `
+        <div class="calc-question">${creatureSvgHtml(getCurrentCreature().key, 36)}<br>${qText}</div>
+        <div class="calc-options">
+          ${shuffled.map(v => `<button type="button" class="calc-opt" onclick="pickCalcAnswer(${v})">$${v.toLocaleString()}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    function pickCalcAnswer(val) {
+      if (!calcActive) return;
+      if (val === calcAnswer) {
+        setScore(score + 20);
+        playTone(860, 0.1, 'sine');
+        document.getElementById('memeQuote').textContent = `🧮 ${getCurrentCreature().name}算對了！+20 分！`;
+        nextCalcProblem();
+      } else {
+        failAndEndGame(`算錯薪資（正確答案為 $${calcAnswer.toLocaleString()}）`);
+      }
+    }
+
+    /* 🔥 67 大挑戰：很火的 67 手勢 + 時間內點越快分數越多 */
+    function start67Game() {
+      s67Active = true;
+      s67TimeLeft = 15;
+      s67LastTapTime = 0;
+      s67TapCount = 0;
+      document.getElementById('infoText').textContent = '剩餘 15 秒';
+      render67Stage('準備狂點！間隔越短加分越高');
+
+      countdownId = setInterval(() => {
+        s67TimeLeft--;
+        document.getElementById('infoText').textContent = `剩餘 ${s67TimeLeft} 秒`;
+        if (s67TimeLeft <= 0) {
+          clearAllTimers();
+          document.getElementById('infoText').textContent = '挑戰完成';
+          document.getElementById('memeQuote').textContent = `🔥 67 火熱結算：共狂點 ${s67TapCount} 下，拿下 ${score} 分！`;
+          miniArea.innerHTML = `
+            <div class="s67-fire-wrap">
+              ${fire67GestureSvg(84)}
+              <div class="s67-banner">🔥 時間到！總計 ${score} 分（${s67TapCount} 次 67 手勢）</div>
+            </div>
+          `;
+          uploadScoreToCloud(score);
+        }
+      }, 1000);
+    }
+
+    function render67Stage(speedNote = '點越快分數越高！') {
+      const c = getCurrentCreature();
+      miniArea.innerHTML = `
+        <div class="s67-fire-wrap">
+          <div class="s67-banner">🔥 ${c.name} 67 手勢速點（剩 ${s67TimeLeft} 秒）</div>
+          <button type="button" class="s67-hand-btn" id="s67HandBtn" onclick="tap67Gesture()">
+            ${fire67GestureSvg(86)}
+            <span style="font-size:13px;font-weight:900;color:#fde047;">點我 67！</span>
+          </button>
+          <div class="s67-speed-badge" id="s67SpeedBadge">${speedNote}</div>
+        </div>
+      `;
+    }
+
+    function tap67Gesture() {
+      if (!s67Active) return;
+      const now = performance.now();
+      let pts = 5;
+      let label = '基礎 +5 分';
+
+      if (s67LastTapTime > 0) {
+        const dt = now - s67LastTapTime;
+        if (dt <= 140) {
+          pts = 25;
+          label = `超神速 (${Math.round(dt)}ms) +25 分！`;
+        } else if (dt <= 240) {
+          pts = 18;
+          label = `超火速 (${Math.round(dt)}ms) +18 分！`;
+        } else if (dt <= 400) {
+          pts = 12;
+          label = `快手連擊 (${Math.round(dt)}ms) +12 分！`;
+        } else {
+          pts = 7;
+          label = `穩定點擊 (${Math.round(dt)}ms) +7 分`;
+        }
+      }
+
+      s67LastTapTime = now;
+      s67TapCount++;
+      setScore(score + pts);
+      playTone(760 + Math.min(440, pts * 14), 0.06, 'triangle');
+
+      const badge = document.getElementById('s67SpeedBadge');
+      if (badge) badge.textContent = `🔥 ${label}（已點 ${s67TapCount} 下）`;
+      document.getElementById('memeQuote').textContent = `🔥 ${label}`;
+    }
+
+    function escapeHtml_(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = false;
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      frogPlayer.x = Math.max(0, Math.min(canvas.width - frogPlayer.w, clickX - frogPlayer.w / 2));
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (e.buttons === 1 || e.pointerType === 'touch') {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const moveX = (e.clientX - rect.left) * scaleX;
+        frogPlayer.x = Math.max(0, Math.min(canvas.width - frogPlayer.w, moveX - frogPlayer.w / 2));
+      }
+    });
+
+    updateAuthUI();
+    refreshLeaderboard();
+    switchMode('frog');
+  </script>
+</body>
+</html>
