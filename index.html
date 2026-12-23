@@ -155,4 +155,369 @@
       padding: 16px;
       transition: background 0.12s ease;
     }
-    .reaction-box.waiting { background: #b
+    .reaction-box.waiting { background: #b91c1c; color: #fff; }
+    .reaction-box.ready { background: #16a34a; color: #fff; }
+
+    /* 67 大挑戰 */
+    .challenge-stage {
+      height: 210px;
+      border-radius: 14px;
+      background: #0f172a;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+    }
+    .target-67 {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #0f172a;
+      font-size: 1.5rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(250, 204, 21, 0.35);
+      user-select: none;
+    }
+    .target-67:active { transform: scale(0.92); }
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: center;
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>CampusFlow 小遊戲中心</h1>
+      <p>免後端、免跳轉，打開直接玩（最高分自動儲存在本機瀏覽器）</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="memory">配對翻牌</button>
+      <button class="tab-btn" data-tab="reaction">反應力點擊</button>
+      <button class="tab-btn" data-tab="c67">67 大挑戰</button>
+    </div>
+
+    <!-- 遊戲 1：配對翻牌 -->
+    <section id="panel-memory" class="panel active">
+      <div class="stats">
+        <span>時間：<strong id="mem-time">0.0s</strong></span>
+        <span>步數：<strong id="mem-moves">0</strong></span>
+        <span>最佳：<strong id="mem-best">--</strong></span>
+      </div>
+      <div class="memory-grid" id="mem-grid"></div>
+      <button class="btn" id="mem-start">重新開始</button>
+      <div class="hint" id="mem-msg">翻開兩張相同的圖案即可配對成功！</div>
+    </section>
+
+    <!-- 遊戲 2：反應力點擊 -->
+    <section id="panel-reaction" class="panel">
+      <div class="stats">
+        <span>本次：<strong id="rea-last">--</strong></span>
+        <span>最佳：<strong id="rea-best">--</strong></span>
+      </div>
+      <div class="reaction-box" id="rea-box">點擊下方按鈕開始測試</div>
+      <button class="btn" id="rea-start">開始測試</button>
+      <div class="hint" id="rea-msg">畫面變成綠色時立刻點擊！提早點會判定失敗。</div>
+    </section>
+
+    <!-- 遊戲 3：67 大挑戰 -->
+    <section id="panel-c67" class="panel">
+      <div class="stats">
+        <span>倒數：<strong id="c67-time">15.0s</strong></span>
+        <span>分數：<strong id="c67-score">0</strong></span>
+        <span>最高：<strong id="c67-best">--</strong></span>
+      </div>
+      <div class="challenge-stage" id="c67-stage">
+        <div class="stage-overlay" id="c67-overlay">點擊「開始挑戰」，連續點擊出現的 67！</div>
+      </div>
+      <button class="btn" id="c67-start">開始挑戰</button>
+      <div class="hint" id="c67-msg">點擊速度越快，連擊加成越高！</div>
+    </section>
+  </div>
+
+  <script>
+    // 統一管理所有計時器，避免切換分頁或重開時殘留
+    const timers = { intervals: [], timeouts: [], rafs: [] };
+    function clearAllTimers() {
+      timers.intervals.forEach(clearInterval);
+      timers.timeouts.forEach(clearTimeout);
+      timers.rafs.forEach(cancelAnimationFrame);
+      timers.intervals = [];
+      timers.timeouts = [];
+      timers.rafs = [];
+    }
+
+    // 切換分頁
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearAllTimers();
+        resetReactionUI();
+        resetC67UI();
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    /* ========= 1. 配對翻牌（正向計時 + 步數折算） ========= */
+    const memSymbols = ['🐸', '🥚', '🐔', '📚', '☕', '💻'];
+    let memFlipped = [];
+    let memMatched = 0;
+    let memMoves = 0;
+    let memLocked = false;
+    let memStartTime = 0;
+    let memStarted = false;
+
+    const memGrid = document.getElementById('mem-grid');
+    const memTimeEl = document.getElementById('mem-time');
+    const memMovesEl = document.getElementById('mem-moves');
+    const memBestEl = document.getElementById('mem-best');
+    const memMsgEl = document.getElementById('mem-msg');
+
+    function loadMemBest() {
+      const best = localStorage.getItem('cf_mem_best');
+      memBestEl.textContent = best ? `${best} 分` : '--';
+    }
+
+    function initMemory() {
+      clearAllTimers();
+      memFlipped = [];
+      memMatched = 0;
+      memMoves = 0;
+      memLocked = false;
+      memStarted = false;
+      memTimeEl.textContent = '0.0s';
+      memMovesEl.textContent = '0';
+      memMsgEl.textContent = '翻開任意一張牌即開始計時！';
+      loadMemBest();
+
+      const deck = [...memSymbols, ...memSymbols].sort(() => Math.random() - 0.5);
+      memGrid.innerHTML = '';
+      deck.forEach(sym => {
+        const tile = document.createElement('button');
+        tile.className = 'card-tile';
+        tile.textContent = sym;
+        tile.addEventListener('click', () => flipCard(tile));
+        memGrid.appendChild(tile);
+      });
+    }
+
+    function startMemTimer() {
+      memStartTime = performance.now();
+      const id = setInterval(() => {
+        const sec = ((performance.now() - memStartTime) / 1000).toFixed(1);
+        memTimeEl.textContent = `${sec}s`;
+      }, 100);
+      timers.intervals.push(id);
+    }
+
+    function flipCard(tile) {
+      if (memLocked || tile.classList.contains('flipped') || tile.classList.contains('matched')) return;
+      if (!memStarted) {
+        memStarted = true;
+        startMemTimer();
+      }
+      tile.classList.add('flipped');
+      memFlipped.push(tile);
+
+      if (memFlipped.length === 2) {
+        memLocked = true;
+        memMoves++;
+        memMovesEl.textContent = memMoves;
+        const [a, b] = memFlipped;
+        if (a.textContent === b.textContent) {
+          a.classList.add('matched');
+          b.classList.add('matched');
+          memMatched += 2;
+          memFlipped = [];
+          memLocked = false;
+          if (memMatched === memSymbols.length * 2) {
+            clearAllTimers();
+            const elapsed = (performance.now() - memStartTime) / 1000;
+            const score = Math.max(100, Math.round(1000 - elapsed * 18 - memMoves * 15));
+            memMsgEl.textContent = `完成！耗時 ${elapsed.toFixed(1)}s，獲得 ${score} 分`;
+            const prevBest = Number(localStorage.getItem('cf_mem_best') || 0);
+            if (score > prevBest) {
+              localStorage.setItem('cf_mem_best', score);
+              loadMemBest();
+            }
+          }
+        } else {
+          const tid = setTimeout(() => {
+            a.classList.remove('flipped');
+            b.classList.remove('flipped');
+            memFlipped = [];
+            memLocked = false;
+          }, 550);
+          timers.timeouts.push(tid);
+        }
+      }
+    }
+
+    document.getElementById('mem-start').addEventListener('click', initMemory);
+    initMemory();
+
+    /* ========= 2. 反應力點擊 ========= */
+    const reaBox = document.getElementById('rea-box');
+    const reaStartBtn = document.getElementById('rea-start');
+    const reaLastEl = document.getElementById('rea-last');
+    const reaBestEl = document.getElementById('rea-best');
+    const reaMsgEl = document.getElementById('rea-msg');
+    let reaState = 'idle'; // idle | waiting | ready
+    let reaGoTime = 0;
+
+    function loadReaBest() {
+      const best = localStorage.getItem('cf_rea_best');
+      reaBestEl.textContent = best ? `${best} ms` : '--';
+    }
+
+    function resetReactionUI() {
+      reaState = 'idle';
+      reaBox.className = 'reaction-box';
+      reaBox.textContent = '點擊下方按鈕開始測試';
+      reaStartBtn.disabled = false;
+    }
+
+    reaStartBtn.addEventListener('click', () => {
+      clearAllTimers();
+      reaState = 'waiting';
+      reaStartBtn.disabled = true;
+      reaBox.className = 'reaction-box waiting';
+      reaBox.textContent = '等待變綠...';
+      reaMsgEl.textContent = '保持專注，不要提前點擊！';
+      const delay = 1200 + Math.random() * 2500;
+      const tid = setTimeout(() => {
+        reaState = 'ready';
+        reaGoTime = performance.now();
+        reaBox.className = 'reaction-box ready';
+        reaBox.textContent = '現在點擊！';
+      }, delay);
+      timers.timeouts.push(tid);
+    });
+
+    reaBox.addEventListener('click', () => {
+      if (reaState === 'waiting') {
+        clearAllTimers();
+        reaState = 'idle';
+        reaBox.className = 'reaction-box';
+        reaBox.textContent = '太早點擊了！';
+        reaMsgEl.textContent = '一失誤即結束，請再試一次。';
+        reaStartBtn.disabled = false;
+      } else if (reaState === 'ready') {
+        const ms = Math.round(performance.now() - reaGoTime);
+        reaState = 'idle';
+        reaBox.className = 'reaction-box';
+        reaBox.textContent = `${ms} ms`;
+        reaLastEl.textContent = `${ms} ms`;
+        reaStartBtn.disabled = false;
+        const prevBest = localStorage.getItem('cf_rea_best');
+        if (!prevBest || ms < Number(prevBest)) {
+          localStorage.setItem('cf_rea_best', ms);
+          loadReaBest();
+          reaMsgEl.textContent = '新紀錄！反應超快！';
+        } else {
+          reaMsgEl.textContent = '不錯喔，再挑戰更快的成績！';
+        }
+      }
+    });
+    loadReaBest();
+
+    /* ========= 3. 67 大挑戰（限時連擊加分） ========= */
+    const c67Stage = document.getElementById('c67-stage');
+    const c67Overlay = document.getElementById('c67-overlay');
+    const c67TimeEl = document.getElementById('c67-time');
+    const c67ScoreEl = document.getElementById('c67-score');
+    const c67BestEl = document.getElementById('c67-best');
+    const c67StartBtn = document.getElementById('c67-start');
+    const c67MsgEl = document.getElementById('c67-msg');
+    let c67Score = 0;
+    let c67EndTime = 0;
+    let c67LastClick = 0;
+    let c67Running = false;
+
+    function loadC67Best() {
+      const best = localStorage.getItem('cf_c67_best');
+      c67BestEl.textContent = best ? `${best} 分` : '--';
+    }
+
+    function resetC67UI() {
+      c67Running = false;
+      c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
+      c67Overlay.style.display = 'grid';
+      c67StartBtn.disabled = false;
+      c67TimeEl.textContent = '15.0s';
+    }
+
+    function spawn67() {
+      c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
+      const btn = document.createElement('button');
+      btn.className = 'target-67';
+      btn.textContent = '67';
+      const maxX = Math.max(0, c67Stage.clientWidth - 76);
+      const maxY = Math.max(0, c67Stage.clientHeight - 76);
+      btn.style.left = Math.floor(Math.random() * maxX) + 'px';
+      btn.style.top = Math.floor(Math.random() * maxY) + 'px';
+      btn.addEventListener('click', () => {
+        if (!c67Running) return;
+        const now = performance.now();
+        const gap = now - c67LastClick;
+        c67LastClick = now;
+        const bonus = gap < 450 ? 25 : gap < 700 ? 15 : 10;
+        c67Score += bonus;
+        c67ScoreEl.textContent = c67Score;
+        c67MsgEl.textContent = `點擊成功！+${bonus} 分（間隔 ${Math.round(gap)}ms）`;
+        spawn67();
+      });
+      c67Stage.appendChild(btn);
+    }
+
+    c67StartBtn.addEventListener('click', () => {
+      clearAllTimers();
+      c67Score = 0;
+      c67Running = true;
+      c67ScoreEl.textContent = '0';
+      c67StartBtn.disabled = true;
+      c67Overlay.style.display = 'none';
+      const now = performance.now();
+      c67LastClick = now;
+      c67EndTime = now + 15000;
+      spawn67();
+
+      const id = setInterval(() => {
+        const remain = Math.max(0, (c67EndTime - performance.now()) / 1000);
+        c67TimeEl.textContent = `${remain.toFixed(1)}s`;
+        if (remain <= 0) {
+          clearAllTimers();
+          c67Running = false;
+          c67Stage.querySelectorAll('.target-67').forEach(el => el.remove());
+          c67Overlay.style.display = 'grid';
+          c67Overlay.textContent = `時間到！本次得分：${c67Score} 分`;
+          c67StartBtn.disabled = false;
+          const prevBest = Number(localStorage.getItem('cf_c67_best') || 0);
+          if (c67Score > prevBest) {
+            localStorage.setItem('cf_c67_best', c67Score);
+            loadC67Best();
+            c67MsgEl.textContent = '打破本機最高紀錄！';
+          }
+        }
+      }, 100);
+      timers.intervals.push(id);
+    });
+    loadC67Best();
+  </script>
+</body>
+</html>
